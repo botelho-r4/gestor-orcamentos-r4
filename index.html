@@ -16,7 +16,7 @@
     .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:25px 0 34px}.btn{border:0;border-radius:12px;padding:13px 18px;font-size:14px;font-weight:750;cursor:pointer;background:var(--mint);color:#092033}.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}.btn:disabled{opacity:.55;cursor:not-allowed}
     .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile,.panel{background:linear-gradient(145deg,#162b42dd,#102238ee);border:1px solid var(--line);border-radius:18px;padding:21px}.tile .ico{font-size:23px}.tile h3{margin:14px 0 8px;font-size:16px}.tile p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
     .panel{margin-top:20px}.panel h2{margin:0 0 16px;font-size:20px}.auth{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 7px}.field input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1a2b;color:var(--text);font-size:15px}.field.full{grid-column:1/-1}.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.notice{margin-top:12px;color:var(--muted);font-size:13px;line-height:1.5}.status{padding:12px 14px;border-radius:10px;background:#0b1a2b;border:1px solid var(--line);color:var(--muted);font-size:14px;margin:14px 0}.status.error{border-color:#a64e5c;color:#ffc2c8}.status.ok{border-color:#347c68;color:#a9f2d9}
-    .list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}.list-card{border:1px solid var(--line);background:#0d1d30;border-radius:13px;padding:16px}.list-card strong{display:block;margin-bottom:7px}.list-card small{color:var(--muted)}.empty{color:var(--muted);font-size:14px;padding:16px 0}
+    .list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}.list-card{border:1px solid var(--line);background:#0d1d30;border-radius:13px;padding:16px;text-align:left;color:var(--text);width:100%;cursor:pointer;font:inherit}.list-card:hover,.list-card.selected{border-color:var(--mint);background:#132b40}.list-card strong{display:block;margin-bottom:7px}.list-card small{color:var(--muted)}.empty{color:var(--muted);font-size:14px;padding:16px 0}
     footer{padding:22px 0 34px;color:#8297ac;font-size:12px;border-top:1px solid #ffffff18}
     @media(max-width:700px){main{padding-top:38px}.grid{grid-template-columns:1fr}.auth{grid-template-columns:1fr}.field.full{grid-column:auto}.tag{display:none}.top{min-height:68px}}
   </style>
@@ -63,6 +63,20 @@
         <div class="form-actions"><button class="btn" id="saveList" type="submit">Salvar lista</button><button class="btn secondary" id="cancelForm" type="button">Cancelar</button></div>
       </form>
       <div id="listArea" class="list" aria-live="polite"></div>
+      <section class="panel" id="itemsPanel" hidden>
+        <div class="list-head"><h2 id="selectedListTitle">Produtos da lista</h2><button class="btn secondary" id="backToLists" type="button">Voltar às listas</button></div>
+        <div id="itemsStatus" class="status">Selecione uma lista para visualizar os produtos.</div>
+        <form id="itemForm">
+          <div class="auth">
+            <div class="field"><label for="itemDescription">Produto</label><input id="itemDescription" maxlength="120" placeholder="Ex.: Arroz 5 kg" required></div>
+            <div class="field"><label for="itemQuantity">Quantidade</label><input id="itemQuantity" type="number" min="0.001" step="0.001" value="1" required></div>
+            <div class="field"><label for="itemUnit">Unidade</label><input id="itemUnit" maxlength="30" value="unidade" placeholder="unidade, kg, litro..."></div>
+            <div class="field"><label for="itemBrand">Marca (opcional)</label><input id="itemBrand" maxlength="80" placeholder="Marca preferida"></div>
+          </div>
+          <div class="form-actions"><button class="btn" id="saveItem" type="submit">Adicionar produto</button></div>
+        </form>
+        <div id="itemArea" class="list" aria-live="polite"></div>
+      </section>
     </section>
   </main>
   <footer>Gestor de Orçamentos R4 · Conectado ao Supabase · Acesso protegido por autenticação e políticas RLS.</footer>
@@ -77,6 +91,7 @@
 
   const $ = id => document.getElementById(id);
   let currentUser = null;
+  let selectedList = null;
 
   function showAuth(message, kind = '') {
     $('authStatus').textContent = message;
@@ -100,13 +115,58 @@
       return;
     }
     for (const row of rows) {
-      const card = document.createElement('article');
-      card.className = 'list-card';
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'list-card' + (selectedList?.id === row.id ? ' selected' : '');
+      card.setAttribute('aria-label', 'Abrir lista ' + row.name);
       const title = document.createElement('strong');
       title.textContent = row.name;
       const detail = document.createElement('small');
       const date = row.reference_date ? new Date(row.reference_date + 'T12:00:00').toLocaleDateString('pt-BR') : 'Sem data';
-      detail.textContent = 'Referência: ' + date + ' · ' + row.status;
+      detail.textContent = 'Referência: ' + date + ' · ' + row.status + ' · Clique para abrir';
+      card.append(title, detail);
+      card.addEventListener('click', () => openList(row));
+      area.append(card);
+    }
+  }
+  async function openList(row) {
+    selectedList = row;
+    $('itemsPanel').hidden = false;
+    $('selectedListTitle').textContent = 'Produtos — ' + row.name;
+    renderLists(window.currentLists || []);
+    await loadItems();
+    $('itemsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  async function loadItems() {
+    if (!selectedList) return;
+    $('itemsStatus').textContent = 'Carregando produtos...';
+    const { data, error } = await supabase.from('items')
+      .select('id,description,brand,quantity,unit,status')
+      .eq('list_id', selectedList.id)
+      .order('created_at', { ascending: true });
+    if (error) {
+      $('itemsStatus').textContent = 'Não foi possível carregar os produtos: ' + error.message;
+      $('itemsStatus').className = 'status error';
+      return;
+    }
+    $('itemsStatus').textContent = data.length + ' produto(s) nesta lista.';
+    $('itemsStatus').className = 'status ok';
+    const area = $('itemArea');
+    area.replaceChildren();
+    if (!data.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'Ainda não há produtos nesta lista. Use o formulário acima para adicionar o primeiro.';
+      area.append(empty);
+      return;
+    }
+    for (const item of data) {
+      const card = document.createElement('article');
+      card.className = 'list-card';
+      const title = document.createElement('strong');
+      title.textContent = item.description;
+      const detail = document.createElement('small');
+      detail.textContent = item.quantity + ' ' + (item.unit || 'unidade') + (item.brand ? ' · ' + item.brand : '') + ' · ' + item.status;
       card.append(title, detail);
       area.append(card);
     }
@@ -122,7 +182,8 @@
       showListStatus('Não foi possível carregar as listas: ' + error.message, 'error');
       return;
     }
-    renderLists(data || []);
+    window.currentLists = data || [];
+    renderLists(window.currentLists);
     showListStatus((data || []).length + ' lista(s) carregada(s) do banco de dados.', 'ok');
   }
   async function applySession(session) {
@@ -176,6 +237,39 @@
     setBusy(false);
     if (error) return showAuth('Erro ao sair: ' + error.message, 'error');
     await applySession(null);
+  });
+  $('backToLists').addEventListener('click', () => {
+    $('itemsPanel').hidden = true;
+    selectedList = null;
+    renderLists(window.currentLists || []);
+    $('listPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('itemForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!currentUser || !selectedList) return;
+    const description = $('itemDescription').value.trim();
+    const quantity = Number($('itemQuantity').value);
+    const unit = $('itemUnit').value.trim() || 'unidade';
+    const brand = $('itemBrand').value.trim() || null;
+    if (!description || !Number.isFinite(quantity) || quantity <= 0) {
+      $('itemsStatus').textContent = 'Informe um produto e uma quantidade maior que zero.';
+      $('itemsStatus').className = 'status error';
+      return;
+    }
+    $('saveItem').disabled = true;
+    const { error } = await supabase.from('items').insert({
+      list_id: selectedList.id, description, quantity, unit, brand, status: 'pending'
+    });
+    $('saveItem').disabled = false;
+    if (error) {
+      $('itemsStatus').textContent = 'Não foi possível salvar o produto: ' + error.message;
+      $('itemsStatus').className = 'status error';
+      return;
+    }
+    $('itemForm').reset();
+    $('itemQuantity').value = '1';
+    $('itemUnit').value = 'unidade';
+    await loadItems();
   });
   $('openForm').addEventListener('click', () => { $('listForm').hidden = false; $('listName').focus(); });
   $('cancelForm').addEventListener('click', () => { $('listForm').hidden = true; $('listForm').reset(); });
