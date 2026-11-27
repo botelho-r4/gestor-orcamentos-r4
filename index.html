@@ -148,7 +148,13 @@
     const password = $('password').value;
     if (!email || password.length < 6) return showAuth('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.', 'error');
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: 'https://botelho-r4.github.io/gestor-orcamentos-r4/'
+      }
+    });
     setBusy(false);
     if (error) return showAuth('Erro ao criar conta: ' + error.message, 'error');
     if (data.session) await applySession(data.session);
