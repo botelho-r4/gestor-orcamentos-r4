@@ -201,7 +201,7 @@
       // item numerado na mesma linha, sem confundir medidas em minúsculas.
       const explicit = value.split(/\\s+(?:\\+|;|•)\\s+/).filter(Boolean);
       if (explicit.length > 1) return explicit;
-      const starts = [...value.matchAll(/\\s+(?=0*\\d{1,3}\\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g)].map(m=>m.index);
+      const starts = [...value.matchAll(/\\s+(?=0*(?:[1-9]|1[0-9]|20)\\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g)].map(m=>m.index);
       if (starts.length) {
         const cuts=[0,...starts,value.length];
         const pieces=[];
@@ -236,10 +236,14 @@
       }
     }
     addCurrent();
-    return found.filter(p=>p.quantity>0 && p.description.length>=2).map(p=>({
-      data:{description:p.description,quantity:p.quantity,unit:'unidade',brand:null,status:'pending'},
-      preview:[p.description,p.quantity,'unidade']
-    }));
+    return found.filter(p=>p.quantity>0 && p.description.length>=2).map(p=>{
+      const unitMatch=p.description.match(/^(pcts?\\.?|pacotes?|caixas?|blocos?|folhas?)\\s+(?:de\\s+)?/i);
+      const unit=unitMatch ? unitMatch[1].replace(/\\./g,'').toLowerCase() : 'unidade';
+      return {
+        data:{description:p.description,quantity:p.quantity,unit,brand:null,status:'pending'},
+        preview:[p.description,p.quantity,unit]
+      };
+    });
   }
   async function readImportFile(file) {
     if (file.name.toLowerCase().endsWith('.pdf')) return productsFromPdf(await readPdf(file));
