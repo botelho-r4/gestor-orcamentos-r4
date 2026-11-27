@@ -191,7 +191,7 @@
   function productsFromPdf(lines) {
     const found = [];
     let current = null;
-    const heading = /^(lista de material|\\d+º? ano|maternal|todo material|orienta[cç][aã]o aos pais|observa[cç][aã]o|diversos:?|livros paradid[aá]ticos|leitura obrigat[oó]ria|material did[aá]tico|forma de pagamento|reuni[aã]o|o uso do uniforme|\\dº trimestre)/i;
+    const heading = /^(lista de material|\d+º? ano|maternal|todo material|orienta[cç][aã]o aos pais|observa[cç][aã]o|diversos:?|livros paradid[aá]ticos|leitura obrigat[oó]ria|material did[aá]tico|forma de pagamento|reuni[aã]o|o uso do uniforme|\dº trimestre)/i;
     const addCurrent = () => {
       if (current && current.description.trim()) found.push(current);
       current = null;
@@ -199,9 +199,9 @@
     const splitCompoundLine = value => {
       // Primeiro, respeita separadores explícitos. Depois detecta um segundo
       // item numerado na mesma linha, sem confundir medidas em minúsculas.
-      const explicit = value.split(/\\s+(?:\\+|;|•)\\s+/).filter(Boolean);
+      const explicit = value.split(/\s+(?:\+|;|•)\s+/).filter(Boolean);
       if (explicit.length > 1) return explicit;
-      const starts = [...value.matchAll(/\\s+(?=0*(?:[1-9]|1[0-9]|20)\\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g)].map(m=>m.index);
+      const starts = [...value.matchAll(/\s+(?=0*(?:[1-9]|1[0-9]|20)\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g)].map(m=>m.index);
       if (starts.length) {
         const cuts=[0,...starts,value.length];
         const pieces=[];
@@ -209,12 +209,12 @@
           const piece=value.slice(cuts[i],cuts[i+1]).trim();
           if(piece) pieces.push(piece);
         }
-        if(pieces.length>1 && /^0*\\d{1,3}\\s+/.test(pieces[0])) return pieces;
+        if(pieces.length>1 && /^0*\d{1,3}\s+/.test(pieces[0])) return pieces;
       }
       return [value];
     };
     for (const raw of lines) {
-      const line = raw.replace(/\\s+/g,' ').trim();
+      const line = raw.replace(/\s+/g,' ').trim();
       if (!line || heading.test(line) || /^(os livros|livros de literatura|autor:|autora:|editora:|exemplares limitados|todo o material|conforme os materiais|as aulas|o uso do uniforme|forma de pagamento)/i.test(line)) {
         addCurrent(); continue;
       }
@@ -226,7 +226,7 @@
       }
       const parts=splitCompoundLine(line);
       for(const part of parts) {
-        const match=part.match(/^0*(\\d{1,3})\\s+(.+)$/);
+        const match=part.match(/^0*(\d{1,3})\s+(.+)$/);
         if(match) {
           addCurrent();
           current={quantity:Number(match[1]),description:match[2].trim().replace(/[.;]$/,'')};
@@ -237,8 +237,8 @@
     }
     addCurrent();
     return found.filter(p=>p.quantity>0 && p.description.length>=2).map(p=>{
-      const unitMatch=p.description.match(/^(pcts?\\.?|pacotes?|caixas?|blocos?|folhas?)\\s+(?:de\\s+)?/i);
-      const unit=unitMatch ? unitMatch[1].replace(/\\./g,'').toLowerCase() : 'unidade';
+      const unitMatch=p.description.match(/^(pcts?\.?|pacotes?|caixas?|blocos?|folhas?)\s+(?:de\s+)?/i);
+      const unit=unitMatch ? unitMatch[1].replace(/\./g,'').toLowerCase() : 'unidade';
       return {
         data:{description:p.description,quantity:p.quantity,unit,brand:null,status:'pending'},
         preview:[p.description,p.quantity,unit]
