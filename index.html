@@ -17,6 +17,8 @@
     .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile,.panel{background:linear-gradient(145deg,#162b42dd,#102238ee);border:1px solid var(--line);border-radius:18px;padding:21px}.tile .ico{font-size:23px}.tile h3{margin:14px 0 8px;font-size:16px}.tile p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
     .panel{margin-top:20px}.panel h2{margin:0 0 16px;font-size:20px}.auth{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 7px}.field input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1a2b;color:var(--text);font-size:15px}.field.full{grid-column:1/-1}.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.notice{margin-top:12px;color:var(--muted);font-size:13px;line-height:1.5}.status{padding:12px 14px;border-radius:10px;background:#0b1a2b;border:1px solid var(--line);color:var(--muted);font-size:14px;margin:14px 0}.status.error{border-color:#a64e5c;color:#ffc2c8}.status.ok{border-color:#347c68;color:#a9f2d9}
     .list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}.list-card{border:1px solid var(--line);background:#0d1d30;border-radius:13px;padding:16px;text-align:left;color:var(--text);width:100%;cursor:pointer;font:inherit}.list-card:hover,.list-card.selected{border-color:var(--mint);background:#132b40}.list-card strong{display:block;margin-bottom:7px}.list-card small{color:var(--muted)}.empty{color:var(--muted);font-size:14px;padding:16px 0}
+
+    .import-box{border:1px solid var(--line);background:#0d1d30;border-radius:14px;padding:16px;margin:14px 0}.import-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.import-box input[type=file]{display:block;width:100%;margin-top:8px;color:var(--muted)}.preview-wrap{overflow:auto;max-height:300px;margin-top:12px}.preview-wrap table{width:100%;border-collapse:collapse;font-size:13px}.preview-wrap th,.preview-wrap td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.preview-wrap th{color:var(--mint)}.muted{color:var(--muted);font-size:13px}
     footer{padding:22px 0 34px;color:#8297ac;font-size:12px;border-top:1px solid #ffffff18}
     @media(max-width:700px){main{padding-top:38px}.grid{grid-template-columns:1fr}.auth{grid-template-columns:1fr}.field.full{grid-column:auto}.tag{display:none}.top{min-height:68px}}
   </style>
@@ -66,6 +68,17 @@
       <section class="panel" id="itemsPanel" hidden>
         <div class="list-head"><h2 id="selectedListTitle">Produtos da lista</h2><button class="btn secondary" id="backToLists" type="button">Voltar às listas</button></div>
         <div id="itemsStatus" class="status">Selecione uma lista para visualizar os produtos.</div>
+        <div class="import-box">
+          <h3 style="margin:0 0 8px">Importações em lote</h3>
+          <p class="muted">Use arquivos Excel (.xlsx/.xls) ou CSV. Confira a prévia antes de gravar no banco.</p>
+          <div class="import-grid">
+            <div class="field"><label for="productsFile">Importar produtos para esta lista</label><input id="productsFile" type="file" accept=".xlsx,.xls,.csv"></div>
+            <div class="field"><label for="pricesFile">Importar tabela de preços</label><input id="pricesFile" type="file" accept=".xlsx,.xls,.csv"></div>
+          </div>
+          <div id="importStatus" class="notice" aria-live="polite">Produtos: descrição, quantidade, unidade, marca e especificações. Preços: produto, loja, preço unitário, frete e link.</div>
+          <div id="importPreview" hidden></div>
+          <div class="form-actions" id="importActions" hidden><button class="btn" id="confirmImport" type="button">Confirmar importação</button><button class="btn secondary" id="cancelImport" type="button">Cancelar</button></div>
+        </div>
         <form id="itemForm">
           <div class="auth">
             <div class="field"><label for="itemDescription">Produto</label><input id="itemDescription" maxlength="120" placeholder="Ex.: Arroz 5 kg" required></div>
@@ -84,6 +97,7 @@
 
 <script type="module">
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  import * as XLSX from 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm';
 
   const SUPABASE_URL = 'https://xvgwpphklyjegajxyehm.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wU2F9m2n99Bk1H94Cn7EPQ_ZGJlpsdQ';
@@ -136,6 +150,116 @@
     renderLists(window.currentLists || []);
     await loadItems();
     $('itemsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  let pendingImport = null;
+  const normalizeHeader = value => String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_');
+  const pick = (row, names) => {
+    for (const name of names) {
+      const key = Object.keys(row).find(k => normalizeHeader(k) === name);
+      if (key !== undefined && row[key] !== '' && row[key] !== null && row[key] !== undefined) return row[key];
+    }
+    return '';
+  };
+  const parseMoney = value => {
+    if (typeof value === 'number') return value;
+    let v = String(value ?? '').trim().replace(/R\\$/gi,'').replace(/\\s/g,'');
+    if (!v) return NaN;
+    if (v.includes(',') && v.includes('.')) v = v.replace(/\\./g,'').replace(',','.');
+    else if (v.includes(',')) v = v.replace(',','.');
+    return Number(v);
+  };
+  async function readSpreadsheet(file) {
+    const bytes = await file.arrayBuffer();
+    const workbook = XLSX.read(bytes, { type:'array' });
+    const first = workbook.SheetNames[0];
+    return XLSX.utils.sheet_to_json(workbook.Sheets[first], { defval:'', raw:false });
+  }
+  function showImportPreview(kind, rows) {
+    pendingImport = { kind, rows };
+    const preview = $('importPreview');
+    preview.replaceChildren();
+    const title = document.createElement('p');
+    title.className = 'muted';
+    title.textContent = rows.length + ' linha(s) válidas para importar. Confira os primeiros registros:';
+    preview.append(title);
+    const wrap = document.createElement('div'); wrap.className = 'preview-wrap';
+    const table = document.createElement('table');
+    const cols = kind === 'products'
+      ? ['Produto','Quantidade','Unidade','Marca','Especificações']
+      : ['Produto','Loja','Preço unitário','Frete','Link'];
+    const head = document.createElement('tr');
+    cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;head.append(th);});
+    const thead=document.createElement('thead');thead.append(head);table.append(thead);
+    const tbody=document.createElement('tbody');
+    rows.slice(0,12).forEach(row=>{const tr=document.createElement('tr');row.preview.forEach(v=>{const td=document.createElement('td');td.textContent=String(v ?? '');tr.append(td);});tbody.append(tr);});
+    table.append(tbody);wrap.append(table);preview.append(wrap);
+    if(rows.length>12){const note=document.createElement('p');note.className='muted';note.textContent='Exibindo as primeiras 12 linhas; todas as '+rows.length+' linhas válidas serão importadas.';preview.append(note);}
+    preview.hidden=false;$('importActions').hidden=false;
+    $('importStatus').textContent=kind==='products'?'Prévia de importação de produtos pronta.':'Prévia de importação de preços pronta. Produtos sem correspondência exata serão ignorados.';
+  }
+  async function prepareImport(file, kind) {
+    if (!selectedList || !file) return;
+    $('importStatus').textContent='Lendo arquivo...';
+    $('importPreview').hidden=true;$('importActions').hidden=true;pendingImport=null;
+    try {
+      const source=await readSpreadsheet(file);
+      if(!source.length) throw new Error('A primeira aba não contém linhas de dados.');
+      let rows=[];
+      if(kind==='products'){
+        rows=source.map(r=>{
+          const description=String(pick(r,['produto','descricao','description','item','nome'])).trim();
+          const quantity=parseMoney(pick(r,['quantidade','quantity','qtd']));
+          const unit=String(pick(r,['unidade','unit','un'] )||'unidade').trim();
+          const brand=String(pick(r,['marca','brand'] )||'').trim()||null;
+          const specifications=String(pick(r,['especificacoes','especificacao','specifications','detalhes'] )||'').trim()||null;
+          return {data:{list_id:selectedList.id,description,quantity,unit,brand,specifications,status:'pending'},preview:[description,quantity,unit,brand||'—',specifications||'—']};
+        }).filter(x=>x.data.description && Number.isFinite(x.data.quantity) && x.data.quantity>0);
+      } else {
+        const {data:items,error}=await supabase.from('items').select('id,description').eq('list_id',selectedList.id);
+        if(error) throw error;
+        const byName=new Map(items.map(i=>[i.description.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim(),i]));
+        rows=source.map(r=>{
+          const product=String(pick(r,['produto','produto_lista','descricao','description','item'])).trim();
+          const store=String(pick(r,['loja','estabelecimento','supermercado','store','store_name'])).trim();
+          const price=parseMoney(pick(r,['preco_unitario','preco','valor_unitario','unit_price','valor']));
+          const shippingRaw=pick(r,['frete','valor_frete','shipping_cost']);
+          const shipping=shippingRaw===''?null:parseMoney(shippingRaw);
+          const url=String(pick(r,['link','url','product_url'])).trim()||null;
+          const notes=String(pick(r,['observacao','observacoes','notes'])).trim()||null;
+          const key=product.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+          const matched=byName.get(key);
+          return {data:{item_id:matched?.id,store_name:store,product_name:product,product_url:url,unit_price:price,shipping_cost:shipping,notes},preview:[product,store,price,shipping??'—',url||'—'],matched:!!matched};
+        }).filter(x=>x.matched && x.data.store_name && Number.isFinite(x.data.unit_price) && x.data.unit_price>=0 && (x.data.shipping_cost===null || (Number.isFinite(x.data.shipping_cost)&&x.data.shipping_cost>=0)));
+      }
+      if(!rows.length) throw new Error(kind==='products'?'Nenhuma linha válida. Verifique as colunas produto/descrição e quantidade.':'Nenhuma oferta válida vinculada. O nome do produto precisa corresponder exatamente a um produto desta lista; confira também loja e preço.');
+      showImportPreview(kind,rows);
+    } catch(error) {
+      $('importStatus').textContent='Erro na leitura: '+(error.message||String(error));
+      $('importPreview').hidden=true;$('importActions').hidden=true;
+    }
+  }
+  async function commitImport() {
+    if(!pendingImport) return;
+    const {kind,rows}=pendingImport;
+    $('confirmImport').disabled=true;
+    $('importStatus').textContent='Gravando '+rows.length+' registro(s)...';
+    try {
+      const table=kind==='products'?'items':'offers';
+      const payload=rows.map(r=>r.data);
+      for(let i=0;i<payload.length;i+=100){
+        const {error}=await supabase.from(table).insert(payload.slice(i,i+100));
+        if(error) throw error;
+      }
+      $('importStatus').textContent='Importação concluída: '+rows.length+' registro(s) gravado(s).';
+      $('importStatus').className='notice status ok';
+      pendingImport=null;$('importPreview').hidden=true;$('importActions').hidden=true;
+      $('productsFile').value='';$('pricesFile').value='';
+      await loadItems();
+    } catch(error) {
+      $('importStatus').textContent='Falha na importação: '+(error.message||String(error)) + '. Verifique o banco antes de tentar novamente para evitar duplicidades.';
+      $('importStatus').className='notice status error';
+    } finally {$('confirmImport').disabled=false;}
   }
   async function loadItems() {
     if (!selectedList) return;
@@ -288,6 +412,11 @@
     $('cancelItemEdit').hidden = true;
   }
   $('cancelItemEdit').addEventListener('click', resetItemForm);
+  $('productsFile').addEventListener('change',e=>prepareImport(e.target.files[0],'products'));
+  $('pricesFile').addEventListener('change',e=>prepareImport(e.target.files[0],'prices'));
+  $('confirmImport').addEventListener('click',commitImport);
+  $('cancelImport').addEventListener('click',()=>{pendingImport=null;$('importPreview').hidden=true;$('importActions').hidden=true;$('productsFile').value='';$('pricesFile').value='';$('importStatus').textContent='Importação cancelada. Nenhum dado foi gravado.';});
+
   $('itemForm').addEventListener('submit', async event => {
     event.preventDefault();
     if (!currentUser || !selectedList) return;
