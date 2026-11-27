@@ -267,7 +267,7 @@
     }
     return rows.filter(x=>Number.isFinite(x.data.quantity)&&x.data.quantity>0);
   }
-  function fileNameForList(name)  function fileNameForList(name) { return String(name).replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,80) || 'Lista importada'; }
+  function fileNameForList(name) { return String(name).replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,80) || 'Lista importada'; }
   function showImportPreview(rows) {
     pendingImport = { rows, listName: fileNameForList($('productsFile').files[0]?.name || 'Lista importada') };
     const preview=$('importPreview');
