@@ -69,13 +69,10 @@
         <div class="list-head"><h2 id="selectedListTitle">Produtos da lista</h2><button class="btn secondary" id="backToLists" type="button">Voltar às listas</button></div>
         <div id="itemsStatus" class="status">Selecione uma lista para visualizar os produtos.</div>
         <div class="import-box">
-          <h3 style="margin:0 0 8px">Importações em lote</h3>
-          <p class="muted">Use arquivos Excel (.xlsx/.xls) ou CSV. Confira a prévia antes de gravar no banco.</p>
-          <div class="import-grid">
-            <div class="field"><label for="productsFile">Importar produtos para esta lista</label><input id="productsFile" type="file" accept=".xlsx,.xls,.csv"></div>
-            <div class="field"><label for="pricesFile">Importar tabela de preços</label><input id="pricesFile" type="file" accept=".xlsx,.xls,.csv"></div>
-          </div>
-          <div id="importStatus" class="notice" aria-live="polite">Produtos: descrição, quantidade, unidade, marca e especificações. Preços: produto, loja, preço unitário, frete e link.</div>
+          <h3 style="margin:0 0 8px">Importar lista de produtos</h3>
+          <p class="muted">Envie um arquivo Excel (.xlsx/.xls), CSV ou PDF. O sistema identifica os produtos e quantidades. Valores e preços não são importados.</p>
+          <div class="field"><label for="productsFile">Selecionar arquivo</label><input id="productsFile" type="file" accept=".xlsx,.xls,.csv,.pdf"></div>
+          <div id="importStatus" class="notice" aria-live="polite">A prévia permitirá revisar, ajustar e confirmar os produtos antes de gravá-los nesta lista.</div>
           <div id="importPreview" hidden></div>
           <div class="form-actions" id="importActions" hidden><button class="btn" id="confirmImport" type="button">Confirmar importação</button><button class="btn secondary" id="cancelImport" type="button">Cancelar</button></div>
         </div>
@@ -98,6 +95,8 @@
 <script type="module">
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
   import * as XLSX from 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm';
+  import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
 
   const SUPABASE_URL = 'https://xvgwpphklyjegajxyehm.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wU2F9m2n99Bk1H94Cn7EPQ_ZGJlpsdQ';
@@ -153,7 +152,7 @@
   }
 
   let pendingImport = null;
-  const normalizeHeader = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_');
+  const normalizeHeader = value => String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_');
   const pick = (row, names) => {
     for (const name of names) {
       const key = Object.keys(row).find(k => normalizeHeader(k) === name);
@@ -161,103 +160,133 @@
     }
     return '';
   };
-  const parseMoney = value => {
+  const parseQuantity = value => {
     if (typeof value === 'number') return value;
-    let v = String(value ?? '').trim().replace(/R\$/gi,'').replace(/\s/g,'');
-    if (!v) return NaN;
-    if (v.includes(',') && v.includes('.')) v = v.replace(/\\./g,'').replace(',','.');
-    else if (v.includes(',')) v = v.replace(',','.');
-    return Number(v);
+    const v = String(value ?? '').trim().replace(/\\./g,'').replace(',','.');
+    return v ? Number(v) : NaN;
   };
-  async function readSpreadsheet(file) {
-    const bytes = await file.arrayBuffer();
-    const workbook = XLSX.read(bytes, { type:'array' });
-    const first = workbook.SheetNames[0];
-    return XLSX.utils.sheet_to_json(workbook.Sheets[first], { defval:'', raw:false });
+  async function readPdf(file) {
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const lines = [];
+    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      const grouped = new Map();
+      for (const item of content.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const y = Math.round(item.transform[5] / 2) * 2;
+        if (!grouped.has(y)) grouped.set(y, []);
+        grouped.get(y).push({ x:item.transform[4], text:item.str.trim() });
+      }
+      const pageLines = [...grouped.entries()]
+        .sort((a,b)=>b[0]-a[0])
+        .map(([,parts])=>parts.sort((a,b)=>a.x-b.x).map(p=>p.text).join(' ').replace(/\\s+/g,' ').trim())
+        .filter(Boolean);
+      lines.push(...pageLines);
+    }
+    if (!lines.length) throw new Error('O PDF não possui texto selecionável. Para arquivos digitalizados como imagem, será necessário OCR.');
+    return lines;
   }
-  function showImportPreview(kind, rows) {
-    pendingImport = { kind, rows };
+  function productsFromPdf(lines) {
+    const found = [];
+    let current = null;
+    const heading = /^(lista de material|\\d+º? ano|maternal|todo material|orienta[cç][aã]o aos pais|observa[cç][aã]o|diversos:?|livros paradid[aá]ticos|leitura obrigat[oó]ria|material did[aá]tico|forma de pagamento|reuni[aã]o|o uso do uniforme)/i;
+    const addCurrent = () => {
+      if (current && current.description.trim()) found.push(current);
+      current = null;
+    };
+    for (const raw of lines) {
+      let line = raw.replace(/\\s+/g,' ').trim();
+      if (!line || heading.test(line)) { addCurrent(); continue; }
+      if (/^(portugu[eê]s|matem[aá]tica|ci[eê]ncias|geografia|hist[oó]ria|educa[cç][aã]o crist[aã]|ingl[eê]s|artes?|reda[cç][aã]o)$/i.test(line)) continue;
+      // Separa itens combinados na mesma linha, por exemplo: "01 régua ... + 01 transferidor".
+      const parts = line.split(/\\s+\\+\\s+(?=\\d{1,3}\\s+)/);
+      for (const part of parts) {
+        const match = part.match(/^0*(\\d{1,3})\\s+(.+)$/);
+        if (match) {
+          addCurrent();
+          const description = match[2].trim().replace(/[.;]$/,'');
+          current = { quantity:Number(match[1]), description };
+        } else if (current && !/^(autor|autora|editora):/i.test(part)) {
+          // Linhas quebradas no PDF continuam a descrição do item anterior.
+          current.description += ' ' + part;
+        }
+      }
+    }
+    addCurrent();
+    return found
+      .filter(p => p.quantity > 0 && p.description.length >= 2)
+      .map(p => ({
+        data:{list_id:selectedList.id,description:p.description,quantity:p.quantity,unit:'unidade',brand:null,status:'pending'},
+        preview:[p.description,p.quantity,'unidade']
+      }));
+  }
+  async function readImportFile(file) {
+    if (file.name.toLowerCase().endsWith('.pdf')) {
+      return productsFromPdf(await readPdf(file));
+    }
+    const workbook = XLSX.read(await file.arrayBuffer(), { type:'array' });
+    const first = workbook.SheetNames[0];
+    const source = XLSX.utils.sheet_to_json(workbook.Sheets[first], { defval:'', raw:false });
+    return source.map(r=>{
+      const description=String(pick(r,['produto','descricao','description','item','nome'])).trim();
+      const quantity=parseQuantity(pick(r,['quantidade','quantity','qtd'])) || 1;
+      const unit=String(pick(r,['unidade','unit','un'])||'unidade').trim();
+      const brand=String(pick(r,['marca','brand'])||'').trim()||null;
+      return {data:{list_id:selectedList.id,description,quantity,unit,brand,status:'pending'},preview:[description,quantity,unit]};
+    }).filter(x=>x.data.description && Number.isFinite(x.data.quantity) && x.data.quantity>0);
+  }
+  function showImportPreview(rows) {
+    pendingImport = rows;
     const preview = $('importPreview');
     preview.replaceChildren();
     const title = document.createElement('p');
     title.className = 'muted';
-    title.textContent = rows.length + ' linha(s) válidas para importar. Confira os primeiros registros:';
+    title.textContent = rows.length + ' produto(s) identificados. Confira a prévia antes de importar:';
     preview.append(title);
     const wrap = document.createElement('div'); wrap.className = 'preview-wrap';
     const table = document.createElement('table');
-    const cols = kind === 'products'
-      ? ['Produto','Quantidade','Unidade','Marca','Especificações']
-      : ['Produto','Loja','Preço unitário','Frete','Link'];
     const head = document.createElement('tr');
-    cols.forEach(c=>{const th=document.createElement('th');th.textContent=c;head.append(th);});
+    ['Produto','Quantidade','Unidade'].forEach(c=>{const th=document.createElement('th');th.textContent=c;head.append(th);});
     const thead=document.createElement('thead');thead.append(head);table.append(thead);
     const tbody=document.createElement('tbody');
-    rows.slice(0,12).forEach(row=>{const tr=document.createElement('tr');row.preview.forEach(v=>{const td=document.createElement('td');td.textContent=String(v ?? '');tr.append(td);});tbody.append(tr);});
+    rows.slice(0,30).forEach(row=>{const tr=document.createElement('tr');row.preview.forEach(v=>{const td=document.createElement('td');td.textContent=String(v ?? '');tr.append(td);});tbody.append(tr);});
     table.append(tbody);wrap.append(table);preview.append(wrap);
-    if(rows.length>12){const note=document.createElement('p');note.className='muted';note.textContent='Exibindo as primeiras 12 linhas; todas as '+rows.length+' linhas válidas serão importadas.';preview.append(note);}
+    if(rows.length>30){const note=document.createElement('p');note.className='muted';note.textContent='Exibindo os primeiros 30 itens; todos os '+rows.length+' produtos serão importados.';preview.append(note);}
     preview.hidden=false;$('importActions').hidden=false;
-    $('importStatus').textContent=kind==='products'?'Prévia de importação de produtos pronta.':'Prévia de importação de preços pronta. Produtos sem correspondência exata serão ignorados.';
+    $('importStatus').textContent='Prévia pronta. Nenhum valor ou preço foi importado.';
   }
-  async function prepareImport(file, kind) {
+  async function prepareImport(file) {
     if (!selectedList || !file) return;
-    $('importStatus').textContent='Lendo arquivo...';
+    $('importStatus').textContent='Lendo arquivo e identificando produtos...';
     $('importPreview').hidden=true;$('importActions').hidden=true;pendingImport=null;
     try {
-      const source=await readSpreadsheet(file);
-      if(!source.length) throw new Error('A primeira aba não contém linhas de dados.');
-      let rows=[];
-      if(kind==='products'){
-        rows=source.map(r=>{
-          const description=String(pick(r,['produto','descricao','description','item','nome'])).trim();
-          const quantity=parseMoney(pick(r,['quantidade','quantity','qtd']));
-          const unit=String(pick(r,['unidade','unit','un'] )||'unidade').trim();
-          const brand=String(pick(r,['marca','brand'] )||'').trim()||null;
-          const specifications=String(pick(r,['especificacoes','especificacao','specifications','detalhes'] )||'').trim()||null;
-          return {data:{list_id:selectedList.id,description,quantity,unit,brand,specifications,status:'pending'},preview:[description,quantity,unit,brand||'—',specifications||'—']};
-        }).filter(x=>x.data.description && Number.isFinite(x.data.quantity) && x.data.quantity>0);
-      } else {
-        const {data:items,error}=await supabase.from('items').select('id,description').eq('list_id',selectedList.id);
-        if(error) throw error;
-        const byName=new Map(items.map(i=>[i.description.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),i]));
-        rows=source.map(r=>{
-          const product=String(pick(r,['produto','produto_lista','descricao','description','item'])).trim();
-          const store=String(pick(r,['loja','estabelecimento','supermercado','store','store_name'])).trim();
-          const price=parseMoney(pick(r,['preco_unitario','preco','valor_unitario','unit_price','valor']));
-          const shippingRaw=pick(r,['frete','valor_frete','shipping_cost']);
-          const shipping=shippingRaw===''?null:parseMoney(shippingRaw);
-          const url=String(pick(r,['link','url','product_url'])).trim()||null;
-          const notes=String(pick(r,['observacao','observacoes','notes'])).trim()||null;
-          const key=product.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-          const matched=byName.get(key);
-          return {data:{item_id:matched?.id,store_name:store,product_name:product,product_url:url,unit_price:price,shipping_cost:shipping,notes},preview:[product,store,price,shipping??'—',url||'—'],matched:!!matched};
-        }).filter(x=>x.matched && x.data.store_name && Number.isFinite(x.data.unit_price) && x.data.unit_price>=0 && (x.data.shipping_cost===null || (Number.isFinite(x.data.shipping_cost)&&x.data.shipping_cost>=0)));
-      }
-      if(!rows.length) throw new Error(kind==='products'?'Nenhuma linha válida. Verifique as colunas produto/descrição e quantidade.':'Nenhuma oferta válida vinculada. O nome do produto precisa corresponder exatamente a um produto desta lista; confira também loja e preço.');
-      showImportPreview(kind,rows);
+      const rows=await readImportFile(file);
+      if(!rows.length) throw new Error('Nenhum produto foi identificado. Confira se o arquivo contém itens com descrição e quantidade.');
+      showImportPreview(rows);
     } catch(error) {
-      $('importStatus').textContent='Erro na leitura: '+(error.message||String(error));
+      $('importStatus').textContent='Não foi possível interpretar o arquivo: '+(error.message||String(error));
       $('importPreview').hidden=true;$('importActions').hidden=true;
     }
   }
   async function commitImport() {
-    if(!pendingImport) return;
-    const {kind,rows}=pendingImport;
+    if(!pendingImport?.length) return;
+    const payload=pendingImport.map(r=>r.data);
     $('confirmImport').disabled=true;
-    $('importStatus').textContent='Gravando '+rows.length+' registro(s)...';
+    $('importStatus').textContent='Gravando '+payload.length+' produto(s)...';
     try {
-      const table=kind==='products'?'items':'offers';
-      const payload=rows.map(r=>r.data);
+      // Importação em lotes; não há leitura nem gravação de preços nesta etapa.
       for(let i=0;i<payload.length;i+=100){
-        const {error}=await supabase.from(table).insert(payload.slice(i,i+100));
+        const {error}=await supabase.from('items').insert(payload.slice(i,i+100));
         if(error) throw error;
       }
-      $('importStatus').textContent='Importação concluída: '+rows.length+' registro(s) gravado(s).';
+      $('importStatus').textContent='Importação concluída: '+payload.length+' produto(s) adicionados à lista.';
       $('importStatus').className='notice status ok';
       pendingImport=null;$('importPreview').hidden=true;$('importActions').hidden=true;
-      $('productsFile').value='';$('pricesFile').value='';
+      $('productsFile').value='';
       await loadItems();
     } catch(error) {
-      $('importStatus').textContent='Falha na importação: '+(error.message||String(error)) + '. Verifique o banco antes de tentar novamente para evitar duplicidades.';
+      $('importStatus').textContent='Falha na importação: '+(error.message||String(error)) + '. Confira os produtos gravados antes de tentar novamente.';
       $('importStatus').className='notice status error';
     } finally {$('confirmImport').disabled=false;}
   }
@@ -412,10 +441,9 @@
     $('cancelItemEdit').hidden = true;
   }
   $('cancelItemEdit').addEventListener('click', resetItemForm);
-  $('productsFile').addEventListener('change',e=>prepareImport(e.target.files[0],'products'));
-  $('pricesFile').addEventListener('change',e=>prepareImport(e.target.files[0],'prices'));
+  $('productsFile').addEventListener('change',e=>prepareImport(e.target.files[0]));
   $('confirmImport').addEventListener('click',commitImport);
-  $('cancelImport').addEventListener('click',()=>{pendingImport=null;$('importPreview').hidden=true;$('importActions').hidden=true;$('productsFile').value='';$('pricesFile').value='';$('importStatus').textContent='Importação cancelada. Nenhum dado foi gravado.';});
+  $('cancelImport').addEventListener('click',()=>{pendingImport=null;$('importPreview').hidden=true;$('importActions').hidden=true;$('productsFile').value='';$('importStatus').textContent='Importação cancelada. Nenhum dado foi gravado.';});
 
   $('itemForm').addEventListener('submit', async event => {
     event.preventDefault();
