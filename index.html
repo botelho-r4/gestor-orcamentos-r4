@@ -306,7 +306,7 @@
     $('importStatus').textContent='Prévia pronta. Preços e valores não são importados. Você pode editar ou excluir itens antes de confirmar.';
     $('importStatus').className='notice status ok';
   }
-  async function prepareImport(file)  async function prepareImport(file) {
+  async function prepareImport(file) {
     if (!currentUser || !file) return;
     $('importStatus').textContent='Lendo arquivo e identificando produtos...';
     $('importPreview').hidden=true;$('importActions').hidden=true;pendingImport=null;
