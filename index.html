@@ -198,7 +198,7 @@
     for (const raw of lines) {
       let line = raw.replace(/\s+/g,' ').trim();
       if (!line || heading.test(line) || /^(os livros|livros de literatura|autor:|autora:|editora:|exemplares limitados|todo o material|conforme os materiais|as aulas|o uso do uniforme|forma de pagamento)/i.test(line)) { addCurrent(); continue; }
-      if (/^(portugu[eê]s|matem[aá]tica|ci[eê]ncias|geografia|hist[oó]ria|educa[cç][aã]o crist[aã]|ingl[eê]s|artes?|reda[cç][aã]o)$/i.test(line)) continue;
+      if (/^(portugu[eê]s|matem[aá]tica|ci[eê]ncias|geografia|hist[oó]ria|educa[cç][aã]o crist[aã]|ingl[eê]s|artes?|reda[cç][aã]o)$/i.test(line)) { addCurrent(); continue; }
       // Separa itens combinados na mesma linha, por exemplo: "01 régua ... + 01 transferidor".
       const parts = line.split(/\s+\+\s+(?=\d{1,3}\s+)/);
       for (const part of parts) {
