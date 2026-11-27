@@ -152,7 +152,7 @@
   }
 
   let pendingImport = null;
-  const normalizeHeader = value => String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_');
+  const normalizeHeader = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_');
   const pick = (row, names) => {
     for (const name of names) {
       const key = Object.keys(row).find(k => normalizeHeader(k) === name);
@@ -162,7 +162,7 @@
   };
   const parseQuantity = value => {
     if (typeof value === 'number') return value;
-    const v = String(value ?? '').trim().replace(/\\./g,'').replace(',','.');
+    const v = String(value ?? '').trim().replace(/\./g,'').replace(',','.');
     return v ? Number(v) : NaN;
   };
   async function readPdf(file) {
@@ -180,7 +180,7 @@
       }
       const pageLines = [...grouped.entries()]
         .sort((a,b)=>b[0]-a[0])
-        .map(([,parts])=>parts.sort((a,b)=>a.x-b.x).map(p=>p.text).join(' ').replace(/\\s+/g,' ').trim())
+        .map(([,parts])=>parts.sort((a,b)=>a.x-b.x).map(p=>p.text).join(' ').replace(/\s+/g,' ').trim())
         .filter(Boolean);
       lines.push(...pageLines);
     }
@@ -190,19 +190,19 @@
   function productsFromPdf(lines) {
     const found = [];
     let current = null;
-    const heading = /^(lista de material|\\d+º? ano|maternal|todo material|orienta[cç][aã]o aos pais|observa[cç][aã]o|diversos:?|livros paradid[aá]ticos|leitura obrigat[oó]ria|material did[aá]tico|forma de pagamento|reuni[aã]o|o uso do uniforme)/i;
+    const heading = /^(lista de material|\d+º? ano|maternal|todo material|orienta[cç][aã]o aos pais|observa[cç][aã]o|diversos:?|livros paradid[aá]ticos|leitura obrigat[oó]ria|material did[aá]tico|forma de pagamento|reuni[aã]o|o uso do uniforme)/i;
     const addCurrent = () => {
       if (current && current.description.trim()) found.push(current);
       current = null;
     };
     for (const raw of lines) {
-      let line = raw.replace(/\\s+/g,' ').trim();
+      let line = raw.replace(/\s+/g,' ').trim();
       if (!line || heading.test(line) || /^(os livros|livros de literatura|autor:|autora:|editora:|exemplares limitados|todo o material|conforme os materiais|as aulas|o uso do uniforme|forma de pagamento)/i.test(line)) { addCurrent(); continue; }
       if (/^(portugu[eê]s|matem[aá]tica|ci[eê]ncias|geografia|hist[oó]ria|educa[cç][aã]o crist[aã]|ingl[eê]s|artes?|reda[cç][aã]o)$/i.test(line)) continue;
       // Separa itens combinados na mesma linha, por exemplo: "01 régua ... + 01 transferidor".
-      const parts = line.split(/\\s+\\+\\s+(?=\\d{1,3}\\s+)/);
+      const parts = line.split(/\s+\+\s+(?=\d{1,3}\s+)/);
       for (const part of parts) {
-        const match = part.match(/^0*(\\d{1,3})\\s+(.+)$/);
+        const match = part.match(/^0*(\d{1,3})\s+(.+)$/);
         if (match) {
           addCurrent();
           const description = match[2].trim().replace(/[.;]$/,'');
@@ -236,7 +236,7 @@
       return {data:{description,quantity,unit,brand,status:'pending'},preview:[description,quantity,unit]};
     }).filter(x=>x.data.description && Number.isFinite(x.data.quantity) && x.data.quantity>0);
   }
-  function fileNameForList(name) { return String(name).replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,80) || 'Lista importada'; }
+  function fileNameForList(name) { return String(name).replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,80) || 'Lista importada'; }
   function showImportPreview(rows) {
     pendingImport = { rows, listName: fileNameForList($('productsFile').files[0]?.name || 'Lista importada') };
     const preview = $('importPreview');
