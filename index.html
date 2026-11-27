@@ -16,7 +16,7 @@
     .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:25px 0 34px}.btn{border:0;border-radius:12px;padding:13px 18px;font-size:14px;font-weight:750;cursor:pointer;background:var(--mint);color:#092033}.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}.btn:disabled{opacity:.55;cursor:not-allowed}
     .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile,.panel{background:linear-gradient(145deg,#162b42dd,#102238ee);border:1px solid var(--line);border-radius:18px;padding:21px}.tile .ico{font-size:23px}.tile h3{margin:14px 0 8px;font-size:16px}.tile p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
     .panel{margin-top:20px}.panel h2{margin:0 0 16px;font-size:20px}.auth{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 7px}.field input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1a2b;color:var(--text);font-size:15px}.field.full{grid-column:1/-1}.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.notice{margin-top:12px;color:var(--muted);font-size:13px;line-height:1.5}.status{padding:12px 14px;border-radius:10px;background:#0b1a2b;border:1px solid var(--line);color:var(--muted);font-size:14px;margin:14px 0}.status.error{border-color:#a64e5c;color:#ffc2c8}.status.ok{border-color:#347c68;color:#a9f2d9}
-    .list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}.list-card{border:1px solid var(--line);background:#0d1d30;border-radius:13px;padding:16px;text-align:left;color:var(--text);width:100%;cursor:pointer;font:inherit}.list-card:hover,.list-card.selected{border-color:var(--mint);background:#132b40}.list-card strong{display:block;margin-bottom:7px}.list-card small{color:var(--muted)}.empty{color:var(--muted);font-size:14px;padding:16px 0}
+    .list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}.list-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}.list-card{border:1px solid var(--line);background:#0d1d30;border-radius:13px;padding:16px;text-align:left;color:var(--text);width:100%;cursor:pointer;font:inherit}.list-card:hover,.list-card.selected{border-color:var(--mint);background:#132b40}.list-card strong{display:block;margin-bottom:7px}.list-card small{color:var(--muted)}.remove-list{align-self:stretch;padding:10px 13px;background:#3b202b;border:1px solid #8d4657;color:#ffd5dc;border-radius:12px;font-weight:750;cursor:pointer}.remove-list:hover{background:#542735}.remove-list:disabled{opacity:.55;cursor:wait}@media(max-width:480px){.list-entry{grid-template-columns:1fr}.remove-list{padding:10px}}.empty{color:var(--muted);font-size:14px;padding:16px 0}
 
     .import-box{border:1px solid var(--line);background:#0d1d30;border-radius:14px;padding:16px;margin:14px 0}.import-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.import-box input[type=file]{display:block;width:100%;margin-top:8px;color:var(--muted)}.preview-wrap{overflow:auto;max-height:300px;margin-top:12px}.preview-wrap table{width:100%;border-collapse:collapse;font-size:13px}.preview-wrap th,.preview-wrap td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.preview-wrap th{color:var(--mint)}
     .preview-list{display:grid;gap:8px}.preview-row{display:grid;grid-template-columns:minmax(180px,1fr) 100px 120px auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:#102238}.preview-row input{min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0b1a2b;color:var(--text)}.preview-row button{padding:8px 10px}.duplicate-note{color:#f3c879;font-size:12px}@media(max-width:700px){.preview-row{grid-template-columns:1fr 1fr}.preview-row input:first-child{grid-column:1/-1}}.muted{color:var(--muted);font-size:13px}
@@ -129,6 +129,8 @@
       return;
     }
     for (const row of rows) {
+      const entry = document.createElement('div');
+      entry.className = 'list-entry';
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'list-card' + (selectedList?.id === row.id ? ' selected' : '');
@@ -140,7 +142,17 @@
       detail.textContent = 'Referência: ' + date + ' · ' + row.status + ' · Clique para abrir';
       card.append(title, detail);
       card.addEventListener('click', () => openList(row));
-      area.append(card);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove-list';
+      remove.textContent = 'Remover lista';
+      remove.setAttribute('aria-label', 'Remover lista ' + row.name);
+      remove.addEventListener('click', event => {
+        event.stopPropagation();
+        void removePurchaseList(row, remove);
+      });
+      entry.append(card, remove);
+      area.append(entry);
     }
   }
   async function openList(row) {
@@ -150,6 +162,34 @@
     renderLists(window.currentLists || []);
     await loadItems();
     $('itemsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function removePurchaseList(row, button) {
+    if (!currentUser || !row?.id) return;
+    const confirmed = confirm('Remover a lista "' + row.name + '" e todos os produtos vinculados a ela? Esta ação não poderá ser desfeita.');
+    if (!confirmed) return;
+    button.disabled = true;
+    button.textContent = 'Removendo...';
+    showListStatus('Removendo a lista e seus produtos...');
+    try {
+      const { error: itemsError } = await supabase.from('items').delete().eq('list_id', row.id);
+      if (itemsError) throw new Error('Não foi possível remover os produtos vinculados: ' + itemsError.message);
+      const { error: listError } = await supabase.from('purchase_lists').delete()
+        .eq('id', row.id)
+        .eq('user_id', currentUser.id);
+      if (listError) throw new Error('Os produtos foram removidos, mas não foi possível excluir a lista: ' + listError.message);
+      if (selectedList?.id === row.id) {
+        selectedList = null;
+        $('itemsPanel').hidden = true;
+        resetItemForm();
+      }
+      await loadLists();
+      showListStatus('Lista "' + row.name + '" removida com sucesso.', 'ok');
+    } catch (error) {
+      showListStatus(error.message || 'Não foi possível remover a lista.', 'error');
+      button.disabled = false;
+      button.textContent = 'Remover lista';
+    }
   }
 
   let pendingImport = null;
