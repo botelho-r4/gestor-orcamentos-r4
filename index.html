@@ -153,7 +153,7 @@
   }
 
   let pendingImport = null;
-  const normalizeHeader = value => String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_');
+  const normalizeHeader = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_');
   const pick = (row, names) => {
     for (const name of names) {
       const key = Object.keys(row).find(k => normalizeHeader(k) === name);
@@ -163,7 +163,7 @@
   };
   const parseMoney = value => {
     if (typeof value === 'number') return value;
-    let v = String(value ?? '').trim().replace(/R\\$/gi,'').replace(/\\s/g,'');
+    let v = String(value ?? '').trim().replace(/R\$/gi,'').replace(/\s/g,'');
     if (!v) return NaN;
     if (v.includes(',') && v.includes('.')) v = v.replace(/\\./g,'').replace(',','.');
     else if (v.includes(',')) v = v.replace(',','.');
@@ -218,7 +218,7 @@
       } else {
         const {data:items,error}=await supabase.from('items').select('id,description').eq('list_id',selectedList.id);
         if(error) throw error;
-        const byName=new Map(items.map(i=>[i.description.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim(),i]));
+        const byName=new Map(items.map(i=>[i.description.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),i]));
         rows=source.map(r=>{
           const product=String(pick(r,['produto','produto_lista','descricao','description','item'])).trim();
           const store=String(pick(r,['loja','estabelecimento','supermercado','store','store_name'])).trim();
@@ -227,7 +227,7 @@
           const shipping=shippingRaw===''?null:parseMoney(shippingRaw);
           const url=String(pick(r,['link','url','product_url'])).trim()||null;
           const notes=String(pick(r,['observacao','observacoes','notes'])).trim()||null;
-          const key=product.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+          const key=product.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
           const matched=byName.get(key);
           return {data:{item_id:matched?.id,store_name:store,product_name:product,product_url:url,unit_price:price,shipping_cost:shipping,notes},preview:[product,store,price,shipping??'—',url||'—'],matched:!!matched};
         }).filter(x=>x.matched && x.data.store_name && Number.isFinite(x.data.unit_price) && x.data.unit_price>=0 && (x.data.shipping_cost===null || (Number.isFinite(x.data.shipping_cost)&&x.data.shipping_cost>=0)));
