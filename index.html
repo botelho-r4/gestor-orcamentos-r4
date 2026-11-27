@@ -73,7 +73,7 @@
             <div class="field"><label for="itemUnit">Unidade</label><input id="itemUnit" maxlength="30" value="unidade" placeholder="unidade, kg, litro..."></div>
             <div class="field"><label for="itemBrand">Marca (opcional)</label><input id="itemBrand" maxlength="80" placeholder="Marca preferida"></div>
           </div>
-          <div class="form-actions"><button class="btn" id="saveItem" type="submit">Adicionar produto</button></div>
+          <input id="editingItemId" type="hidden" value=""><div class="form-actions"><button class="btn" id="saveItem" type="submit">Adicionar produto</button><button class="btn secondary" id="cancelItemEdit" type="button" hidden>Cancelar edição</button></div>
         </form>
         <div id="itemArea" class="list" aria-live="polite"></div>
       </section>
@@ -167,7 +167,42 @@
       title.textContent = item.description;
       const detail = document.createElement('small');
       detail.textContent = item.quantity + ' ' + (item.unit || 'unidade') + (item.brand ? ' · ' + item.brand : '') + ' · ' + item.status;
-      card.append(title, detail);
+      const actions = document.createElement('div');
+      actions.className = 'form-actions';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'btn secondary';
+      edit.textContent = 'Editar';
+      edit.addEventListener('click', () => {
+        $('editingItemId').value = item.id;
+        $('itemDescription').value = item.description;
+        $('itemQuantity').value = item.quantity;
+        $('itemUnit').value = item.unit || 'unidade';
+        $('itemBrand').value = item.brand || '';
+        $('saveItem').textContent = 'Salvar alterações';
+        $('cancelItemEdit').hidden = false;
+        $('itemDescription').focus();
+        $('itemForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn secondary';
+      remove.textContent = 'Remover';
+      remove.addEventListener('click', async () => {
+        if (!confirm('Remover "' + item.description + '" desta lista?')) return;
+        remove.disabled = true;
+        const { error } = await supabase.from('items').delete().eq('id', item.id);
+        remove.disabled = false;
+        if (error) {
+          $('itemsStatus').textContent = 'Não foi possível remover o produto: ' + error.message;
+          $('itemsStatus').className = 'status error';
+          return;
+        }
+        if ($('editingItemId').value === item.id) resetItemForm();
+        await loadItems();
+      });
+      actions.append(edit, remove);
+      card.append(title, detail, actions);
       area.append(card);
     }
   }
@@ -244,6 +279,15 @@
     renderLists(window.currentLists || []);
     $('listPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+  function resetItemForm() {
+    $('itemForm').reset();
+    $('editingItemId').value = '';
+    $('itemQuantity').value = '1';
+    $('itemUnit').value = 'unidade';
+    $('saveItem').textContent = 'Adicionar produto';
+    $('cancelItemEdit').hidden = true;
+  }
+  $('cancelItemEdit').addEventListener('click', resetItemForm);
   $('itemForm').addEventListener('submit', async event => {
     event.preventDefault();
     if (!currentUser || !selectedList) return;
@@ -257,18 +301,17 @@
       return;
     }
     $('saveItem').disabled = true;
-    const { error } = await supabase.from('items').insert({
-      list_id: selectedList.id, description, quantity, unit, brand, status: 'pending'
-    });
+    const itemId = $('editingItemId').value;
+    const result = itemId
+      ? await supabase.from('items').update({ description, quantity, unit, brand }).eq('id', itemId)
+      : await supabase.from('items').insert({ list_id: selectedList.id, description, quantity, unit, brand, status: 'pending' });
     $('saveItem').disabled = false;
-    if (error) {
-      $('itemsStatus').textContent = 'Não foi possível salvar o produto: ' + error.message;
+    if (result.error) {
+      $('itemsStatus').textContent = 'Não foi possível salvar o produto: ' + result.error.message;
       $('itemsStatus').className = 'status error';
       return;
     }
-    $('itemForm').reset();
-    $('itemQuantity').value = '1';
-    $('itemUnit').value = 'unidade';
+    resetItemForm();
     await loadItems();
   });
   $('openForm').addEventListener('click', () => { $('listForm').hidden = false; $('listName').focus(); });
