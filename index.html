@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b46">
+  <title>Gestor de Orçamentos R4</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1726;--panel:#12243a;--panel2:#182e47;--line:#29415a;--text:#f3f7fb;--muted:#a9bacb;--mint:#62d6b1;--blue:#77b7f5}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 5%,#1d4660 0,transparent 34%),linear-gradient(145deg,#091522,#10243a 65%,#0b1929);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--text)}
+    .wrap{width:min(1080px,calc(100% - 36px));margin:auto}.top{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.2px}.mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--mint),#4d9fe7);display:grid;place-items:center;color:#092033;font-size:21px;font-weight:900}
+    .tag{font-size:12px;color:var(--mint);border:1px solid #62d6b155;border-radius:99px;padding:7px 11px}
+    main{padding:68px 0 54px}.eyebrow{color:var(--mint);font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+    h1{font-size:clamp(36px,6vw,60px);line-height:1.04;max-width:720px;margin:16px 0}.lead{font-size:18px;line-height:1.65;color:var(--muted);max-width:650px}
+    .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:30px 0 46px}.btn{border:0;border-radius:12px;padding:14px 20px;font-size:15px;font-weight:750;cursor:pointer;background:var(--mint);color:#092033;box-shadow:0 8px 24px #62d6b126}.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--text);box-shadow:none}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile,.panel{background:linear-gradient(145deg,#162b42dd,#102238ee);border:1px solid var(--line);border-radius:18px;padding:22px}.tile .ico{font-size:23px}.tile h3{margin:15px 0 8px;font-size:16px}.tile p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+    .panel{margin-top:24px;display:none}.panel.open{display:block}.panel h2{margin:0 0 18px;font-size:21px}.fields{display:grid;grid-template-columns:2fr 1fr;gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 7px}.field input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0b1a2b;color:var(--text);font-size:15px}.form-actions{display:flex;gap:10px;margin-top:16px}.empty{margin-top:24px;color:var(--muted);font-size:14px}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:18px}.list-card{border:1px solid var(--line);background:#0d1d30;border-radius:13px;padding:16px}.list-card strong{display:block;margin-bottom:6px}.list-card small{color:var(--muted)}
+    footer{padding:22px 0 34px;color:#8297ac;font-size:12px;border-top:1px solid #ffffff18;margin-top:48px}
+    @media(max-width:700px){main{padding-top:46px}.grid{grid-template-columns:1fr}.fields{grid-template-columns:1fr}.tag{display:none}.top{height:68px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand"><div class="mark">R4</div><span>Gestor de Orçamentos</span></div>
+      <span class="tag">PLANEJAR · COMPARAR · ACOMPANHAR</span>
+    </header>
+    <main>
+      <div class="eyebrow">Organização inteligente</div>
+      <h1>Suas compras, <span style="color:var(--mint)">sob controle.</span></h1>
+      <p class="lead">Crie listas, compare preços, acompanhe o que já foi comprado e tenha uma visão clara dos gastos — tudo em um só lugar.</p>
+      <div class="actions">
+        <button class="btn" id="openForm">＋ Cadastrar lista</button>
+        <button class="btn secondary" id="howItWorks">Conhecer os módulos</button>
+      </div>
+      <section class="grid" id="modules">
+        <article class="tile"><div class="ico">📋</div><h3>Listas de compras</h3><p>Organize produtos por finalidade, informe quantidades e importe suas listas em etapas futuras.</p></article>
+        <article class="tile"><div class="ico">🔎</div><h3>Pesquisa de preços</h3><p>Compare ofertas, registre links e selecione a melhor opção para cada produto.</p></article>
+        <article class="tile"><div class="ico">📊</div><h3>Controle e relatórios</h3><p>Acompanhe compras, pagamentos, orçamento previsto e valores realizados.</p></article>
+      </section>
+      <section class="panel" id="formPanel">
+        <h2>Nova lista de compras</h2>
+        <form id="listForm">
+          <div class="fields">
+            <div class="field"><label for="listName">Nome da lista</label><input id="listName" name="listName" placeholder="Ex.: Material escolar 2027" required maxlength="80"></div>
+            <div class="field"><label for="listDate">Data de referência</label><input id="listDate" name="listDate" type="date" required></div>
+          </div>
+          <div class="form-actions"><button class="btn" type="submit">Criar lista</button><button class="btn secondary" type="button" id="cancelForm">Cancelar</button></div>
+        </form>
+      </section>
+      <section class="empty" id="emptyState">Nenhuma lista cadastrada nesta sessão. Use “Cadastrar lista” para começar.</section>
+      <section class="list" id="listArea" aria-live="polite"></section>
+    </main>
+    <footer>Gestor de Orçamentos R4 · Primeira versão da interface · Os dados desta demonstração ainda não são salvos permanentemente.</footer>
+  </div>
+  <script>
+    const panel = document.getElementById('formPanel');
+    const form = document.getElementById('listForm');
+    const listArea = document.getElementById('listArea');
+    const emptyState = document.getElementById('emptyState');
+    document.getElementById('openForm').addEventListener('click', () => { panel.classList.add('open'); document.getElementById('listName').focus(); });
+    document.getElementById('cancelForm').addEventListener('click', () => { panel.classList.remove('open'); });
+    document.getElementById('howItWorks').addEventListener('click', () => { document.getElementById('modules').scrollIntoView({behavior:'smooth'}); });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const name = document.getElementById('listName').value.trim();
+      const date = document.getElementById('listDate').value;
+      if (!name || !date) return;
+      const card = document.createElement('article');
+      card.className = 'list-card';
+      const title = document.createElement('strong');
+      title.textContent = name;
+      const detail = document.createElement('small');
+      detail.textContent = 'Criada em ' + new Date(date + 'T12:00:00').toLocaleDateString('pt-BR') + ' · Aguardando produtos';
+      card.append(title, detail);
+      listArea.prepend(card);
+      emptyState.hidden = true;
+      form.reset();
+      panel.classList.remove('open');
+    });
+  </script>
+</body>
+</html>
