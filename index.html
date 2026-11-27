@@ -65,17 +65,17 @@
         <div class="form-actions"><button class="btn" id="saveList" type="submit">Salvar lista</button><button class="btn secondary" id="cancelForm" type="button">Cancelar</button></div>
       </form>
       <div id="listArea" class="list" aria-live="polite"></div>
+      <section class="import-box" id="fileImportPanel">
+        <h3 style="margin:0 0 8px">Criar lista a partir de arquivo</h3>
+        <p class="muted">Envie Excel (.xlsx/.xls), CSV ou PDF. O nome do arquivo será usado como nome da nova lista. Somente produtos e quantidades serão importados; preços e valores serão ignorados.</p>
+        <div class="field"><label for="productsFile">Selecionar arquivo</label><input id="productsFile" type="file" accept=".xlsx,.xls,.csv,.pdf"></div>
+        <div id="importStatus" class="notice" aria-live="polite">A prévia permitirá revisar os produtos antes de criar a lista no Supabase.</div>
+        <div id="importPreview" hidden></div>
+        <div class="form-actions" id="importActions" hidden><button class="btn" id="confirmImport" type="button">Criar lista e importar produtos</button><button class="btn secondary" id="cancelImport" type="button">Cancelar</button></div>
+      </section>
       <section class="panel" id="itemsPanel" hidden>
         <div class="list-head"><h2 id="selectedListTitle">Produtos da lista</h2><button class="btn secondary" id="backToLists" type="button">Voltar às listas</button></div>
         <div id="itemsStatus" class="status">Selecione uma lista para visualizar os produtos.</div>
-        <div class="import-box">
-          <h3 style="margin:0 0 8px">Importar lista de produtos</h3>
-          <p class="muted">Envie um arquivo Excel (.xlsx/.xls), CSV ou PDF. O sistema identifica os produtos e quantidades. Valores e preços não são importados.</p>
-          <div class="field"><label for="productsFile">Selecionar arquivo</label><input id="productsFile" type="file" accept=".xlsx,.xls,.csv,.pdf"></div>
-          <div id="importStatus" class="notice" aria-live="polite">A prévia permitirá revisar, ajustar e confirmar os produtos antes de gravá-los nesta lista.</div>
-          <div id="importPreview" hidden></div>
-          <div class="form-actions" id="importActions" hidden><button class="btn" id="confirmImport" type="button">Confirmar importação</button><button class="btn secondary" id="cancelImport" type="button">Cancelar</button></div>
-        </div>
         <form id="itemForm">
           <div class="auth">
             <div class="field"><label for="itemDescription">Produto</label><input id="itemDescription" maxlength="120" placeholder="Ex.: Arroz 5 kg" required></div>
@@ -197,7 +197,7 @@
     };
     for (const raw of lines) {
       let line = raw.replace(/\\s+/g,' ').trim();
-      if (!line || heading.test(line)) { addCurrent(); continue; }
+      if (!line || heading.test(line) || /^(os livros|livros de literatura|autor:|autora:|editora:|exemplares limitados|todo o material|conforme os materiais|as aulas|o uso do uniforme|forma de pagamento)/i.test(line)) { addCurrent(); continue; }
       if (/^(portugu[eê]s|matem[aá]tica|ci[eê]ncias|geografia|hist[oó]ria|educa[cç][aã]o crist[aã]|ingl[eê]s|artes?|reda[cç][aã]o)$/i.test(line)) continue;
       // Separa itens combinados na mesma linha, por exemplo: "01 régua ... + 01 transferidor".
       const parts = line.split(/\\s+\\+\\s+(?=\\d{1,3}\\s+)/);
@@ -217,7 +217,7 @@
     return found
       .filter(p => p.quantity > 0 && p.description.length >= 2)
       .map(p => ({
-        data:{list_id:selectedList.id,description:p.description,quantity:p.quantity,unit:'unidade',brand:null,status:'pending'},
+        data:{description:p.description,quantity:p.quantity,unit:'unidade',brand:null,status:'pending'},
         preview:[p.description,p.quantity,'unidade']
       }));
   }
@@ -233,11 +233,12 @@
       const quantity=parseQuantity(pick(r,['quantidade','quantity','qtd'])) || 1;
       const unit=String(pick(r,['unidade','unit','un'])||'unidade').trim();
       const brand=String(pick(r,['marca','brand'])||'').trim()||null;
-      return {data:{list_id:selectedList.id,description,quantity,unit,brand,status:'pending'},preview:[description,quantity,unit]};
+      return {data:{description,quantity,unit,brand,status:'pending'},preview:[description,quantity,unit]};
     }).filter(x=>x.data.description && Number.isFinite(x.data.quantity) && x.data.quantity>0);
   }
+  function fileNameForList(name) { return String(name).replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,80) || 'Lista importada'; }
   function showImportPreview(rows) {
-    pendingImport = rows;
+    pendingImport = { rows, listName: fileNameForList($('productsFile').files[0]?.name || 'Lista importada') };
     const preview = $('importPreview');
     preview.replaceChildren();
     const title = document.createElement('p');
@@ -257,7 +258,7 @@
     $('importStatus').textContent='Prévia pronta. Nenhum valor ou preço foi importado.';
   }
   async function prepareImport(file) {
-    if (!selectedList || !file) return;
+    if (!currentUser || !file) return;
     $('importStatus').textContent='Lendo arquivo e identificando produtos...';
     $('importPreview').hidden=true;$('importActions').hidden=true;pendingImport=null;
     try {
@@ -270,21 +271,27 @@
     }
   }
   async function commitImport() {
-    if(!pendingImport?.length) return;
-    const payload=pendingImport.map(r=>r.data);
+    if(!pendingImport?.rows?.length || !currentUser) return;
+    const payload=pendingImport.rows.map(r=>r.data);
     $('confirmImport').disabled=true;
     $('importStatus').textContent='Gravando '+payload.length+' produto(s)...';
     try {
-      // Importação em lotes; não há leitura nem gravação de preços nesta etapa.
-      for(let i=0;i<payload.length;i+=100){
-        const {error}=await supabase.from('items').insert(payload.slice(i,i+100));
+      // A lista é criada a partir do nome do arquivo; nenhum preço/valor é importado.
+      const today = new Date();
+      const reference_date = [today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+      const {data:list,error:listError}=await supabase.from('purchase_lists').insert({user_id:currentUser.id,name:pendingImport.listName,reference_date,status:'planning'}).select('id,name,reference_date,status,created_at').single();
+      if(listError) throw listError;
+      const rowsWithList = payload.map(item=>({...item,list_id:list.id}));
+      for(let i=0;i<rowsWithList.length;i+=100){
+        const {error}=await supabase.from('items').insert(rowsWithList.slice(i,i+100));
         if(error) throw error;
       }
-      $('importStatus').textContent='Importação concluída: '+payload.length+' produto(s) adicionados à lista.';
+      $('importStatus').textContent='Lista "'+list.name+'" criada com '+payload.length+' produto(s). Nenhum preço foi importado.';
       $('importStatus').className='notice status ok';
       pendingImport=null;$('importPreview').hidden=true;$('importActions').hidden=true;
       $('productsFile').value='';
-      await loadItems();
+      await loadLists();
+      await openList(list);
     } catch(error) {
       $('importStatus').textContent='Falha na importação: '+(error.message||String(error)) + '. Confira os produtos gravados antes de tentar novamente.';
       $('importStatus').className='notice status error';
