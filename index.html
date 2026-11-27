@@ -231,14 +231,27 @@
   function productsFromPdf(lines) {
     const found = [];
     let current = null;
-    const heading = /^(lista de material|\d+º? ano|maternal|todo material|orienta[cç][aã]o aos pais|observa[cç][aã]o|diversos:?|livros paradid[aá]ticos|leitura obrigat[oó]ria|material did[aá]tico|forma de pagamento|reuni[aã]o|o uso do uniforme|\dº trimestre)/i;
+    let booksMode = false;
+    const heading = /^(lista de material|\d+º? ano|maternal|todo material|orienta[cç][aã]o aos pais|observa[cç][aã]o|diversos:?|leitura obrigat[oó]ria|material did[aá]tico|forma de pagamento|reuni[aã]o|o uso do uniforme)/i;
     const addCurrent = () => {
       if (current && current.description.trim()) found.push(current);
       current = null;
     };
+    const addBookTitles = value => {
+      // O PDF organiza trimestre e título em colunas; a extração pode juntar
+      // "2º trimestre" ao início do título. O trimestre é metadado, não produto.
+      const clean = value
+        .replace(/[1-3]\s*[º°o]?\s*trimestre/ig, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const withoutCredits = clean.split(/\s+(?:autor|autora|editora)\s*:/i)[0].trim();
+      const matches = [...withoutCredits.matchAll(/(?:^|\s)([12])\s*[-–]\s*(.+?)(?=(?:\s+[12]\s*[-–]\s)|$)/g)];
+      for (const match of matches) {
+        const title = match[2].trim().replace(/[.;,]+$/, '');
+        if (title) found.push({ quantity: 1, description: title });
+      }
+    };
     const splitCompoundLine = value => {
-      // Primeiro, respeita separadores explícitos. Depois detecta um segundo
-      // item numerado na mesma linha, sem confundir medidas em minúsculas.
       const explicit = value.split(/\s+(?:\+|;|•)\s+/).filter(Boolean);
       if (explicit.length > 1) return explicit;
       const starts = [...value.matchAll(/\s+(?=0*(?:[1-9]|1[0-9]|20)\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g)].map(m=>m.index);
@@ -255,7 +268,26 @@
     };
     for (const raw of lines) {
       const line = raw.replace(/\s+/g,' ').trim();
-      if (!line || heading.test(line) || /^(os livros|livros de literatura|autor:|autora:|editora:|exemplares limitados|todo o material|conforme os materiais|as aulas|o uso do uniforme|forma de pagamento)/i.test(line)) {
+      if (!line) continue;
+
+      if (/livros\s+paradid[aá]ticos/i.test(line)) {
+        addCurrent();
+        booksMode = true;
+        addBookTitles(line);
+        continue;
+      }
+      if (booksMode) {
+        if (/^(orienta[cç][aã]o aos pais|exemplares limitados|material did[aá]tico|forma de pagamento|reuni[aã]o)/i.test(line)) {
+          booksMode = false;
+          addCurrent();
+          continue;
+        }
+        if (/^(autor|autora|editora)\s*:/i.test(line)) continue;
+        addBookTitles(line);
+        continue;
+      }
+
+      if (heading.test(line) || /^(os livros|livros de literatura|autor:|autora:|editora:|exemplares limitados|todo o material|conforme os materiais|as aulas|o uso do uniforme|forma de pagamento)/i.test(line)) {
         addCurrent(); continue;
       }
       if (/^(portugu[eê]s|matem[aá]tica|ci[eê]ncias|geografia|hist[oó]ria|educa[cç][aã]o crist[aã]|ingl[eê]s|artes?|reda[cç][aã]o)$/i.test(line)) {
@@ -285,7 +317,7 @@
       };
     });
   }
-  async function readImportFile(file) {
+    async function readImportFile(file) {
     if (file.name.toLowerCase().endsWith('.pdf')) return productsFromPdf(await readPdf(file));
     const workbook = XLSX.read(await file.arrayBuffer(), { type:'array' });
     const first = workbook.SheetNames[0];
