@@ -90,4 +90,14 @@ create policy "owner manages offers for own items" on public.offers for all usin
 create policy "owner manages purchases for own items" on public.purchases for all using (exists (select 1 from public.items i join public.purchase_lists l on l.id = i.list_id where i.id = item_id and l.user_id = auth.uid())) with check (exists (select 1 from public.items i join public.purchase_lists l on l.id = i.list_id where i.id = item_id and l.user_id = auth.uid()));
 create policy "owner manages payments for own purchases" on public.payments for all using (exists (select 1 from public.purchases p join public.items i on i.id = p.item_id join public.purchase_lists l on l.id = i.list_id where p.id = purchase_id and l.user_id = auth.uid())) with check (exists (select 1 from public.purchases p join public.items i on i.id = p.item_id join public.purchase_lists l on l.id = i.list_id where p.id = purchase_id and l.user_id = auth.uid()));
 
+-- Permissões SQL para que usuários autenticados acessem as tabelas via PostgREST.
+-- A segurança por usuário continua sendo aplicada pelas políticas RLS acima.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.purchase_lists to authenticated;
+grant select, insert, update, delete on public.items to authenticated;
+grant select, insert, update, delete on public.offers to authenticated;
+grant select, insert, update, delete on public.purchases to authenticated;
+grant select, insert, update, delete on public.payments to authenticated;
+
 -- Próxima etapa: configurar Storage privado para comprovantes e conectar o frontend.
