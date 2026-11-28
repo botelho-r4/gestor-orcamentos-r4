@@ -699,16 +699,16 @@
       }
       const boughtByItem = new Map();
       purchases.forEach(p => boughtByItem.set(p.item_id, (boughtByItem.get(p.item_id)||0) + (Number(p.purchased_quantity)||0)));
-      const totalQty = itemRows.reduce((sum,item)=>sum+(Number(item.quantity)||0),0);
-      const boughtQty = itemRows.reduce((sum,item)=>sum+Math.min(Number(item.quantity)||0,boughtByItem.get(item.id)||0),0);
-      const percent = totalQty ? Math.min(100,boughtQty/totalQty*100) : 0;
+      const totalItems = itemRows.length;
+      const completedItems = itemRows.filter(item=>(boughtByItem.get(item.id)||0)>=(Number(item.quantity)||0)).length;
+      const percent = totalItems ? completedItems/totalItems*100 : 0;
       const spent = purchases.reduce((sum,p)=>sum+(Number(p.purchased_quantity)||0)*(Number(p.unit_price_paid)||0),0);
       const card = document.createElement('article'); card.className='group-card';
       const head = document.createElement('div'); head.className='group-title';
       const titleWrap = document.createElement('div');
       const title = document.createElement('strong'); title.textContent=group.name;
       const meta = document.createElement('div'); meta.className='group-meta';
-      meta.textContent=group.lists.length+' lista(s) · '+itemRows.length+' produto(s) · '+boughtQty.toLocaleString('pt-BR')+' de '+totalQty.toLocaleString('pt-BR')+' unidade(s) adquiridas';
+      meta.textContent=group.lists.length+' lista(s) · '+itemRows.length+' produto(s) · '+completedItems+' de '+totalItems+' produto(s) totalmente adquiridos';
       titleWrap.append(title,meta);
       const total = document.createElement('div'); total.className='group-total'; total.textContent=moneyBRL(spent);
       head.append(titleWrap,total);
@@ -718,15 +718,15 @@
       card.append(head,progress,pct);
       for (const list of group.lists) {
         const listItems = itemRows.filter(item=>item.list_id===list.id);
-        const listBought = listItems.reduce((sum,item)=>sum+Math.min(Number(item.quantity)||0,boughtByItem.get(item.id)||0),0);
+        const listCompleted = listItems.filter(item=>(boughtByItem.get(item.id)||0)>=(Number(item.quantity)||0)).length;
         const row = document.createElement('div'); row.className='group-list';
         const open = document.createElement('button'); open.type='button';
         const name = document.createElement('strong'); name.textContent=list.name;
         const detail = document.createElement('small');
-        detail.textContent=listItems.length+' produto(s) · '+listBought.toLocaleString('pt-BR')+' unidade(s) adquiridas';
+        detail.textContent=listItems.length+' produto(s) · '+listCompleted+' totalmente adquirido(s)';
         open.append(name,detail); open.addEventListener('click',()=>openList(list));
         const count = document.createElement('span'); count.className='group-meta';
-        count.textContent=listItems.length ? Math.round(listBought/listItems.reduce((sum,it)=>sum+(Number(it.quantity)||0),0)*100)+'%' : 'Sem itens';
+        count.textContent=listItems.length ? Math.round(listCompleted/listItems.length*100)+'%' : 'Sem itens';
         row.append(open,count); card.append(row);
       }
       area.append(card);
