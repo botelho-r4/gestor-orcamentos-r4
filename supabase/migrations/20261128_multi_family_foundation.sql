@@ -164,8 +164,7 @@ begin
       values (coalesce(family_label, 'Minha família'), u.user_id)
       returning id into new_family_id;
 
-      insert into public.family_members(family_id, user_id, role)
-      values (new_family_id, u.user_id, 'owner');
+      -- O gatilho trg_family_creator_owner já cria o vínculo owner.
     end if;
   end loop;
 end $$;
