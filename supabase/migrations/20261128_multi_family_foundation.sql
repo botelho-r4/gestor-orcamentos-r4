@@ -65,7 +65,7 @@ create or replace function public.create_default_family_for_new_user()
 returns trigger
 language plpgsql security definer
 set search_path = public, auth
-as $
+as $$
 declare
   family_label text;
 begin
@@ -78,7 +78,7 @@ begin
   values ('Família ' || family_label, new.id);
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists trg_auth_user_default_family on auth.users;
 create trigger trg_auth_user_default_family
