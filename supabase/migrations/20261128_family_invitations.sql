@@ -43,7 +43,7 @@ create policy "family admins create invitations"
       role <> 'admin'
       or exists (
         select 1 from public.family_members fm
-        where fm.family_id = family_id
+        where fm.family_id = family_invitations.family_id
           and fm.user_id = auth.uid()
           and fm.role = 'owner'
       )
