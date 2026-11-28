@@ -46,14 +46,14 @@ create or replace function public.add_family_creator_as_owner()
 returns trigger
 language plpgsql security definer
 set search_path = public, auth
-as $
+as $$
 begin
   insert into public.family_members(family_id, user_id, role)
   values (new.id, new.created_by, 'owner')
   on conflict (family_id, user_id) do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists trg_family_creator_owner on public.families;
 create trigger trg_family_creator_owner
