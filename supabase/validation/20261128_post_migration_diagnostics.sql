@@ -8,7 +8,8 @@ select
   to_regclass('public.families') as families_table,
   to_regclass('public.family_members') as family_members_table,
   to_regclass('public.platform_admins') as platform_admins_table,
-  to_regclass('public.audit_events') as audit_events_table,\n  to_regclass('public.family_invitations') as family_invitations_table;
+  to_regclass('public.audit_events') as audit_events_table,
+  to_regclass('public.family_invitations') as family_invitations_table;
 
 select
   table_name,
