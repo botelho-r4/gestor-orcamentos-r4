@@ -561,7 +561,7 @@
     if (!selectedList) return;
     $('itemsStatus').textContent = 'Carregando produtos...';
     const { data, error } = await supabase.from('items')
-      .select('id,description,brand,quantity,unit,status')
+      .select('id,description,brand,quantity,unit,status,selected_offer_id')
       .eq('list_id', selectedList.id)
       .order('created_at', { ascending: true });
     if (error) {
@@ -657,8 +657,8 @@
       .eq('item_id',item.id).order('unit_price',{ascending:true});
     const area=$('offerArea'); area.replaceChildren();
     if(error){$('offerStatus').textContent='Não foi possível carregar ofertas: '+error.message;$('offerStatus').className='notice status error';return;}
-    const offers=data||[];
-    $('offerStatus').textContent=offers.length+' oferta(s) cadastrada(s). O total estimado considera quantidade planejada × preço unitário + frete.';
+    const offers=(data||[]).sort((a,b)=>((Number(a.unit_price)||0)*(Number(item.quantity)||0)+(Number(a.shipping_cost)||0))-((Number(b.unit_price)||0)*(Number(item.quantity)||0)+(Number(b.shipping_cost)||0)));
+    $('offerStatus').textContent=offers.length+' oferta(s) cadastrada(s), ordenadas pelo menor custo estimado. O total considera quantidade planejada × preço unitário + frete.';
     $('offerStatus').className='notice';
     if(!offers.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Nenhuma oferta cadastrada para este produto.';area.append(empty);return;}
     for(const offer of offers){
@@ -842,6 +842,8 @@
       $('listArea').replaceChildren();
       $('dashboard').hidden = true;
       $('consolidatedPanel').hidden = true;
+      $('offerPanel').hidden = true;
+      $('purchaseFormPanel').hidden = true;
       showListStatus('Entre na sua conta para carregar suas listas.');
     }
   }
