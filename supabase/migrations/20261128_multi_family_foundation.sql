@@ -41,6 +41,25 @@ create index if not exists idx_family_members_user on public.family_members(user
 alter table public.families enable row level security;
 alter table public.family_members enable row level security;
 
+-- Ao criar uma família, o criador recebe automaticamente o papel de owner.
+create or replace function public.add_family_creator_as_owner()
+returns trigger
+language plpgsql security definer
+set search_path = public, auth
+as $
+begin
+  insert into public.family_members(family_id, user_id, role)
+  values (new.id, new.created_by, 'owner')
+  on conflict (family_id, user_id) do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists trg_family_creator_owner on public.families;
+create trigger trg_family_creator_owner
+  after insert on public.families
+  for each row execute function public.add_family_creator_as_owner();
+
 -- Funções SECURITY DEFINER evitam recursão entre as políticas de RLS.
 create or replace function public.is_platform_admin()
 returns boolean
