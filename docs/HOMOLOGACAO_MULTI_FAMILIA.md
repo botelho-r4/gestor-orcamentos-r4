@@ -4,6 +4,7 @@
 - [ ] Backup do banco e do Storage realizado.
 - [ ] Migração `20261128_multi_family_foundation.sql` revisada e aplicada em ambiente de homologação.
 - [ ] Migração `20261128_audit_trail.sql` revisada e aplicada em ambiente de homologação.
+- [ ] Migração `20261128_family_membership_hardening.sql` revisada e aplicada em ambiente de homologação.
 - [ ] Diagnóstico `supabase/validation/20261128_post_migration_diagnostics.sql` executado e analisado.
 
 ## Contas de teste
@@ -27,6 +28,12 @@ Não utilizar contas reais de terceiros para este teste.
 - `member` e `viewer`: leitura apenas conforme a política atual.
 - Somente `owner` e `admin`: podem ler a trilha de auditoria e gerenciar vínculos de membros.
 - Confirmar que um usuário sem vínculo não consegue consultar famílias, listas, ofertas, compras, pagamentos ou auditoria.
+- Confirmar que `admin` consegue incluir `editor`, `member` e `viewer`, mas não consegue conceder `admin` ou `owner`.
+- Confirmar que `admin` não consegue alterar/remover `owner` ou `admin`, nem elevar o próprio papel.
+- Confirmar que somente `owner` consegue conceder papel `admin`.
+- Confirmar que nenhum usuário consegue remover ou rebaixar o último `owner`.
+- Confirmar que não é possível alterar `family_id` ou `user_id` de um vínculo existente.
+- Confirmar que o criador da família recebe o primeiro papel `owner` automaticamente.
 
 ## Auditoria
 1. Criar uma lista, incluir produto, registrar oferta, compra e pagamento.
