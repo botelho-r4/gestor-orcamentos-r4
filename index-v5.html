@@ -887,11 +887,25 @@
       $('savePurchase').disabled = false;
       return;
     }
-    const statusUpdate = await supabase.from('items').update({status:'purchased'}).eq('id',itemId);
-    $('purchaseStatus').textContent = statusUpdate.error
-      ? 'Compra registrada, mas não foi possível atualizar o status do produto: ' + statusUpdate.error.message
-      : 'Compra registrada com sucesso. Total: ' + moneyBRL(purchased_quantity * unit_price_paid);
-    $('purchaseStatus').className = statusUpdate.error ? 'notice status error' : 'notice status ok';
+    const itemResult = await supabase.from('items').select('quantity').eq('id',itemId).single();
+    let statusError = itemResult.error;
+    let fullyPurchased = false;
+    if (!statusError) {
+      const history = await supabase.from('purchases').select('purchased_quantity').eq('item_id',itemId);
+      if (history.error) statusError = history.error;
+      else {
+        const bought = (history.data||[]).reduce((sum,row)=>sum+(Number(row.purchased_quantity)||0),0);
+        fullyPurchased = bought >= Number(itemResult.data.quantity);
+        if (fullyPurchased) {
+          const update = await supabase.from('items').update({status:'purchased'}).eq('id',itemId);
+          if (update.error) statusError = update.error;
+        }
+      }
+    }
+    $('purchaseStatus').textContent = statusError
+      ? 'Compra registrada, mas não foi possível recalcular o status do produto: ' + statusError.message
+      : 'Compra registrada. Total: ' + moneyBRL(purchased_quantity * unit_price_paid) + (fullyPurchased ? ' · Produto totalmente adquirido.' : ' · Compra parcial registrada; falta completar a quantidade planejada.');
+    $('purchaseStatus').className = statusError ? 'notice status error' : 'notice status ok';
     $('savePurchase').disabled = false;
     $('purchaseForm').reset();
     $('purchaseFormPanel').hidden = true;
