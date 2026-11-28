@@ -1296,7 +1296,7 @@
       email,
       password,
       options: {
-        emailRedirectTo: 'https://botelho-r4.github.io/gestor-orcamentos-r4/'
+        emailRedirectTo: (() => { const redirect = new URL('https://botelho-r4.github.io/gestor-orcamentos-r4/'); const inviteToken = new URLSearchParams(window.location.search).get('invite'); if (inviteToken) redirect.searchParams.set('invite', inviteToken); return redirect.toString(); })()
       }
     });
     setBusy(false);
