@@ -254,7 +254,7 @@
     const splitCompoundLine = value => {
       // Só separa quando há um sinal explícito de dois produtos e o trecho
       // seguinte começa com quantidade. Números internos da descrição ficam intactos.
-      return value.split(/\s+\+\s+(?=0*\d{1,3}\s+)/).map(part=>part.trim()).filter(Boolean);
+      return value.split(/\s*\+\s*(?=0*\d{1,3}\s+)/).map(part=>part.trim()).filter(Boolean);
     };
     for (const raw of lines) {
       const line = raw.replace(/\s+/g,' ').trim();
