@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b46">
+  <title>Gestor de Orçamentos R4</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1726;--panel:#12243a;--panel2:#182e47;--line:#29415a;--text:#f3f7fb;--muted:#a9bacb;--mint:#62d6b1;--blue:#77b7f5}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 5%,#1d4660 0,transparent 34%),linear-gradient(145deg,#091522,#10243a 65%,#0b1929);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--text)}
+    .wrap{width:min(1080px,calc(100% - 36px));margin:auto}.top{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #ffffff18}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.2px}.mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--mint),#4d9fe7);display:grid;place-items:center;color:#092033;font-size:21px;font-weight:900}
+    .tag{font-size:12px;color:var(--mint);border:1px solid #62d6b155;border-radius:99px;padding:7px 11px}
+    .family-switch{display:flex;align-items:center;gap:8px}.family-switch select{max-width:220px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0b1a2b;color:var(--text)}.family-switch button{padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mint);cursor:pointer}@media(max-width:700px){.family-switch select{max-width:125px}.family-switch button{font-size:11px;padding:8px}}
+    main{padding:54px 0}.eyebrow{color:var(--mint);font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+    h1{font-size:clamp(36px,6vw,58px);line-height:1.04;max-width:720px;margin:16px 0}.lead{font-size:18px;line-height:1.65;color:var(--muted);max-width:650px}
+    .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:25px 0 34px}.btn{border:0;border-radius:12px;padding:13px 18px;font-size:14px;font-weight:750;cursor:pointer;background:var(--mint);color:#092033}.btn.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}.btn:disabled{opacity:.55;cursor:not-allowed}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile,.panel{background:linear-gradient(145deg,#162b42dd,#102238ee);border:1px solid var(--line);border-radius:18px;padding:21px}.tile .ico{font-size:23px}.tile h3{margin:14px 0 8px;font-size:16px}.tile p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+    .panel{margin-top:20px}.panel h2{margin:0 0 16px;font-size:20px}.auth{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 7px}.field input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1a2b;color:var(--text);font-size:15px}.field.full{grid-column:1/-1}.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.notice{margin-top:12px;color:var(--muted);font-size:13px;line-height:1.5}.status{padding:12px 14px;border-radius:10px;background:#0b1a2b;border:1px solid var(--line);color:var(--muted);font-size:14px;margin:14px 0}.status.error{border-color:#a64e5c;color:#ffc2c8}.status.ok{border-color:#347c68;color:#a9f2d9}
+    .list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}.list-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}.list-card{border:1px solid var(--line);background:#0d1d30;border-radius:13px;padding:16px;text-align:left;color:var(--text);width:100%;cursor:pointer;font:inherit}.list-card:hover,.list-card.selected{border-color:var(--mint);background:#132b40}.list-card strong{display:block;margin-bottom:7px}.list-card small{color:var(--muted)}.remove-list{align-self:stretch;padding:10px 13px;background:#3b202b;border:1px solid #8d4657;color:#ffd5dc;border-radius:12px;font-weight:750;cursor:pointer}.remove-list:hover{background:#542735}.remove-list:disabled{opacity:.55;cursor:wait}@media(max-width:480px){.list-entry{grid-template-columns:1fr}.remove-list{padding:10px}}.empty{color:var(--muted);font-size:14px;padding:16px 0}
+
+    .import-box{border:1px solid var(--line);background:#0d1d30;border-radius:14px;padding:16px;margin:14px 0}.import-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.import-box input[type=file]{display:block;width:100%;margin-top:8px;color:var(--muted)}.preview-wrap{overflow:auto;max-height:300px;margin-top:12px}.preview-wrap table{width:100%;border-collapse:collapse;font-size:13px}.preview-wrap th,.preview-wrap td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.preview-wrap th{color:var(--mint)}
+    .preview-list{display:grid;gap:8px}.preview-row{display:grid;grid-template-columns:minmax(180px,1fr) 100px 120px auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:#102238}.preview-row input{min-width:0;width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0b1a2b;color:var(--text)}.preview-row button{padding:8px 10px}.duplicate-note{color:#f3c879;font-size:12px}@media(max-width:700px){.preview-row{grid-template-columns:1fr 1fr}.preview-row input:first-child{grid-column:1/-1}}.muted{color:var(--muted);font-size:13px}
+    .offer-panel{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#0d1d30}.offer-panel h3{margin:0 0 12px}.offer-panel input{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0b1a2b;color:var(--text)}.offer-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.offer-entry small{display:block;color:var(--muted);margin-top:4px}.offer-price{text-align:right;font-weight:750;color:var(--mint);white-space:nowrap}.offer-selected{border-color:var(--mint);background:#132b40}.offer-entry button{margin-top:7px}@media(max-width:560px){.offer-entry{grid-template-columns:1fr}.offer-price{text-align:left}}
+    .consolidated{margin:20px 0;background:linear-gradient(145deg,#162b42dd,#102238ee);border:1px solid var(--line);border-radius:18px;padding:20px}.consolidated-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.consolidated-head h2{margin:0;font-size:20px}.group-card{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#0b1a2b}.group-title{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.group-title strong{font-size:16px}.group-meta{color:var(--muted);font-size:12px;margin-top:5px}.group-progress{height:8px;background:#263b50;border-radius:99px;overflow:hidden;margin:12px 0}.group-progress span{display:block;height:100%;background:linear-gradient(90deg,var(--mint),#438ec9);border-radius:99px}.group-list{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:center}.group-list button{border:0;background:transparent;color:var(--text);text-align:left;font:inherit;cursor:pointer;padding:4px}.group-list small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.group-total{font-weight:750;color:var(--mint);white-space:nowrap}.purchase-form{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#0d1d30}.purchase-form h3{margin:0 0 12px}.purchase-form .auth{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-form input{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0b1a2b;color:var(--text)}
+    .dash{margin:20px 0;background:linear-gradient(145deg,#162b42dd,#102238ee);border:1px solid var(--line);border-radius:18px;padding:20px}
+    .dash-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.dash-head h2{margin:0;font-size:20px}.dash-head small{color:var(--muted)}
+    .dash-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.dash-kpi{background:#0b1a2b;border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.dash-kpi span{display:block;color:var(--muted);font-size:12px}.dash-kpi strong{display:block;font-size:24px;margin-top:9px;overflow-wrap:anywhere}.dash-kpi small{display:block;color:#8297ac;font-size:11px;margin-top:5px}
+    .dash-bottom{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-top:12px}.dash-box{background:#0b1a2b;border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.dash-box h3{font-size:14px;margin:0 0 12px}.dash-chart{height:130px;display:flex;align-items:end;gap:9px;padding:5px 4px 0;border-bottom:1px solid var(--line)}.dash-bar-col{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:5px;min-width:0}.dash-bar{width:min(28px,80%);min-height:3px;background:linear-gradient(180deg,var(--mint),#438ec9);border-radius:6px 6px 2px 2px}.dash-bar-col small{font-size:10px;color:var(--muted)}.dash-empty{color:var(--muted);font-size:13px;line-height:1.5}.dash-note{font-size:11px;color:var(--muted);margin-top:10px}
+    @media(max-width:700px){.dash-kpis{grid-template-columns:repeat(2,1fr)}.dash-bottom{grid-template-columns:1fr}.dash-kpi strong{font-size:21px}}
+
+    #reportTable table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}
+    #reportTable th,#reportTable td{padding:9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+    #reportTable th{color:var(--mint)}
+    @media print{
+      body.print-report{background:#fff!important;color:#111!important}
+      body.print-report>*{display:none!important}
+      body.print-report .wrap{display:block!important;width:100%!important;margin:0!important}
+      body.print-report .top,body.print-report main>*:not(#reportsPanel),body.print-report footer{display:none!important}
+      body.print-report #reportsPanel{display:block!important;background:#fff!important;color:#111!important;border:0!important;padding:0!important;margin:0!important}
+      body.print-report #reportsPanel *{color:#111!important;background:transparent!important;box-shadow:none!important}
+      body.print-report #reportsPanel .form-actions,body.print-report #reportsPanel .auth,body.print-report #reportsPanel .dash-note{display:none!important}
+      body.print-report #reportTable table{min-width:0!important;font-size:9px}
+      body.print-report #reportTable th,body.print-report #reportTable td{border-bottom:1px solid #bbb!important}
+    }
+    footer{padding:22px 0 34px;color:#8297ac;font-size:12px;border-top:1px solid #ffffff18}
+    @media(max-width:700px){main{padding-top:38px}.grid{grid-template-columns:1fr}.auth{grid-template-columns:1fr}.field.full{grid-column:auto}.tag{display:none}.top{min-height:68px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="mark">R4</div><span>Gestor de Orçamentos</span></div>
+    <div class="family-switch" id="familySwitch" hidden>
+      <label for="familySelect" class="muted">Família</label>
+      <select id="familySelect" aria-label="Selecionar família"></select>
+      <button type="button" id="createFamily">＋ Família</button>
+    </div>
+    <span class="tag">PLANEJAR · COMPARAR · ACOMPANHAR</span>
+  </header>
+  <main>
+    <div class="eyebrow">Organização inteligente</div>
+    <h1>Suas compras, <span style="color:var(--mint)">sob controle.</span></h1>
+    <p class="lead">Crie listas, compare preços, acompanhe o que já foi comprado e tenha uma visão clara dos gastos — tudo em um só lugar.</p>
+
+    <section class="panel" id="authPanel">
+      <h2>Acesso à sua conta</h2>
+      <div class="auth">
+        <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" placeholder="voce@exemplo.com"></div>
+        <div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn" id="signIn">Entrar</button>
+        <button class="btn secondary" id="signUp">Criar conta</button>
+        <button class="btn secondary" id="signOut" hidden>Sair</button>
+      </div>
+      <div class="notice" id="authStatus" aria-live="polite">Entre com seu e-mail e senha ou crie uma conta para salvar suas listas.</div>
+    </section>
+
+    <section class="dash" id="dashboard" hidden>
+<div class="dash-head"><div><h2>Resumo da família</h2><small id="dashFamilyLabel">Indicadores calculados com os dados cadastrados</small></div><small id="dashUpdated">Aguardando dados...</small></div>
+<div class="dash-kpis"><article class="dash-kpi"><span>Listas cadastradas</span><strong id="kpiLists">—</strong><small>Listas desta família</small></article><article class="dash-kpi"><span>Produtos cadastrados</span><strong id="kpiItems">—</strong><small>Itens em todas as listas</small></article><article class="dash-kpi"><span>Registros de compra</span><strong id="kpiPurchases">—</strong><small>Compras registradas</small></article><article class="dash-kpi"><span>Total gasto</span><strong id="kpiSpend">R$ —</strong><small>Quantidade × preço pago</small></article></div>
+<div class="dash-bottom" style="margin-top:12px">
+  <div class="dash-box"><h3>Resumo financeiro</h3>
+    <div class="dash-kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <article class="dash-kpi"><span>Valor pago</span><strong id="kpiPaid">R$ —</strong><small>Pagamentos registrados</small></article>
+      <article class="dash-kpi"><span>Saldo a pagar</span><strong id="kpiBalance">R$ —</strong><small>Compras menos pagamentos</small></article>
+    </div>
+    <div class="dash-note" id="financialNote">Os valores serão calculados a partir dos lançamentos da família.</div>
+  </div>
+  <div class="dash-box"><h3>Pagamentos por forma</h3><div id="paymentMethodChart" class="dash-empty">Ainda não há pagamentos registrados.</div></div>
+</div>
+<div class="dash-bottom"><div class="dash-box"><h3>Gastos dos últimos 6 meses</h3><div class="dash-chart" id="dashChart"><div class="dash-empty">Os valores aparecerão quando houver compras registradas.</div></div><div class="dash-note">Considera a data e os valores registrados em Compras.</div></div><div class="dash-box"><h3>Sobre os indicadores</h3><div class="dash-empty" id="dashInsight">Os indicadores são calculados diretamente a partir dos dados desta família. Nenhum dado demonstrativo é utilizado.</div></div></div>
+</section>
+
+    <section class="dash" id="reportsPanel" hidden>
+      <div class="dash-head"><div><h2>Relatórios gerenciais</h2><small>Consolidação de compras e pagamentos da família selecionada</small></div><div class="form-actions"><button class="btn secondary" id="exportReportCsv" type="button">Exportar Excel (CSV)</button><button class="btn" id="printReport" type="button">Exportar PDF</button></div></div>
+      <div class="auth" style="margin-bottom:14px">
+        <div class="field"><label for="reportStart">Data inicial</label><input id="reportStart" type="date"></div>
+        <div class="field"><label for="reportEnd">Data final</label><input id="reportEnd" type="date"></div>
+      </div>
+      <div class="form-actions"><button class="btn" id="applyReportFilter" type="button">Aplicar período</button><button class="btn secondary" id="clearReportFilter" type="button">Limpar período</button></div>
+      <div class="dash-kpis" style="margin-top:14px">
+        <article class="dash-kpi"><span>Compras no período</span><strong id="reportPurchaseTotal">R$ —</strong><small id="reportPurchaseCount">0 registros</small></article>
+        <article class="dash-kpi"><span>Pagamentos no período</span><strong id="reportPaidTotal">R$ —</strong><small id="reportPaymentCount">0 registros</small></article>
+        <article class="dash-kpi"><span>Saldo do período</span><strong id="reportBalance">R$ —</strong><small>Compras menos pagamentos</small></article>
+        <article class="dash-kpi"><span>Produtos envolvidos</span><strong id="reportItemCount">0</strong><small>Produtos distintos</small></article>
+      </div>
+      <div class="dash-box" style="margin-top:14px;overflow:auto"><h3>Movimentações detalhadas</h3><div id="reportStatus" class="notice">Selecione um período ou consulte todos os registros.</div><div id="reportTable"></div></div>
+      <div class="dash-note">A exportação CSV pode ser aberta no Excel. Para PDF, use a opção “Salvar como PDF” na janela de impressão do navegador.</div>
+    </section>
+    <section class="consolidated" id="consolidatedPanel" hidden>
+      <div class="consolidated-head"><div><h2>Compra consolidada</h2><p class="muted" style="margin:6px 0 0">Acompanhe listas agrupadas em uma única compra, com progresso e valores realizados.</p></div><small class="muted" id="consolidatedUpdated">Aguardando dados...</small></div>
+      <div id="consolidatedArea"><div class="empty">As compras agrupadas aparecerão aqui.</div></div>
+    </section>
+    <section class="grid" style="margin-top:20px">
+      <article class="tile"><div class="ico">📋</div><h3>Listas de compras</h3><p>Organize produtos por finalidade e informe quantidades.</p></article>
+      <article class="tile"><div class="ico">🔎</div><h3>Pesquisa de preços</h3><p>Compare ofertas, registre links e selecione a melhor opção.</p></article>
+      <article class="tile"><div class="ico">📊</div><h3>Controle e relatórios</h3><p>Acompanhe compras, pagamentos e valores realizados.</p></article>
+    </section>
+
+    <section class="panel" id="listPanel">
+      <div class="list-head"><h2>Minhas listas</h2><button class="btn" id="openForm" disabled>＋ Nova lista</button></div>
+      <div id="listStatus" class="status">Entre na sua conta para carregar suas listas.</div>
+      <form id="listForm" hidden>
+        <div class="auth">
+          <div class="field"><label for="listName">Nome da lista</label><input id="listName" maxlength="80" placeholder="Ex.: Compras de dezembro" required></div>
+          <div class="field"><label for="listDate">Data de referência</label><input id="listDate" type="date" required></div>
+        </div>
+        <div class="form-actions"><button class="btn" id="saveList" type="submit">Salvar lista</button><button class="btn secondary" id="cancelForm" type="button">Cancelar</button></div>
+      </form>
+      <div id="listArea" class="list" aria-live="polite"></div>
+      <section class="import-box" id="fileImportPanel">
+        <h3 style="margin:0 0 8px">Criar lista a partir de arquivo</h3>
+        <p class="muted">Selecione dois ou mais arquivos (Excel, CSV ou PDF) para criar listas separadas dentro de uma única compra. O nome de cada arquivo identifica sua lista. Somente produtos e quantidades serão importados; preços e valores serão ignorados.</p>
+        <div class="field"><label for="productsFile">Selecionar arquivo</label><input id="productsFile" type="file" accept=".xlsx,.xls,.csv,.pdf" multiple></div>
+        <div id="importStatus" class="notice" aria-live="polite">A prévia permitirá revisar os produtos antes de criar a lista no Supabase.</div>
+        <div id="importPreview" hidden></div>
+        <div class="form-actions" id="importActions" hidden><button class="btn" id="confirmImport" type="button">Criar lista e importar produtos</button><button class="btn secondary" id="cancelImport" type="button">Cancelar</button></div>
+      </section>
+      <section class="panel" id="itemsPanel" hidden>
+        <div class="list-head"><h2 id="selectedListTitle">Produtos da lista</h2><button class="btn secondary" id="backToLists" type="button">Voltar às listas</button></div>
+        <div id="itemsStatus" class="status">Selecione uma lista para visualizar os produtos.</div>
+        <form id="itemForm">
+          <div class="auth">
+            <div class="field"><label for="itemDescription">Produto</label><input id="itemDescription" maxlength="120" placeholder="Ex.: Arroz 5 kg" required></div>
+            <div class="field"><label for="itemQuantity">Quantidade</label><input id="itemQuantity" type="number" min="0.001" step="0.001" value="1" required></div>
+            <div class="field"><label for="itemUnit">Unidade</label><input id="itemUnit" maxlength="30" value="unidade" placeholder="unidade, kg, litro..."></div>
+            <div class="field"><label for="itemBrand">Marca (opcional)</label><input id="itemBrand" maxlength="80" placeholder="Marca preferida"></div>
+          </div>
+          <input id="editingItemId" type="hidden" value=""><div class="form-actions"><button class="btn" id="saveItem" type="submit">Adicionar produto</button><button class="btn secondary" id="cancelItemEdit" type="button" hidden>Cancelar edição</button></div>
+        </form>
+        <div id="itemArea" class="list" aria-live="polite"></div>
+        <section class="offer-panel" id="offerPanel" hidden>
+          <div class="list-head"><div><h3>Orçamentos e ofertas</h3><p class="muted" id="offerItemLabel">Compare as lojas para este produto.</p></div><button class="btn secondary" id="closeOffers" type="button">Fechar</button></div>
+          <form id="offerForm">
+            <input type="hidden" id="offerItemId">
+            <div class="auth">
+              <div class="field"><label for="offerStore">Loja / fornecedor</label><input id="offerStore" maxlength="120" required placeholder="Ex.: Loja A"></div>
+              <div class="field"><label for="offerProduct">Produto ofertado (opcional)</label><input id="offerProduct" maxlength="160" placeholder="Nome ou descrição na loja"></div>
+              <div class="field"><label for="offerPrice">Preço unitário (R$)</label><input id="offerPrice" type="number" min="0" step="0.01" required></div>
+              <div class="field"><label for="offerShipping">Frete (R$)</label><input id="offerShipping" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field full"><label for="offerUrl">Link do produto (opcional)</label><input id="offerUrl" type="url" maxlength="1000" placeholder="https://..."></div>
+              <div class="field full"><label for="offerNotes">Observações (opcional)</label><input id="offerNotes" maxlength="500" placeholder="Prazo, condições, validade..."></div>
+            </div>
+            <div class="form-actions"><button class="btn" id="saveOffer" type="submit">Salvar oferta</button></div>
+          </form>
+          <div id="offerStatus" class="notice" aria-live="polite"></div>
+          <div id="offerArea" aria-live="polite"></div>
+        </section>
+
+        <section class="purchase-form" id="paymentPanel" hidden>
+          <div class="list-head"><div><h3>Controle de pagamentos</h3><p class="muted" id="paymentItemLabel"></p></div><button class="btn secondary" id="closePayments" type="button">Fechar</button></div>
+          <input type="hidden" id="paymentItemId">
+          <form id="paymentForm"><div class="auth">
+            <div class="field full"><label for="paymentPurchase">Compra realizada</label><select id="paymentPurchase" required style="width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0b1a2b;color:var(--text)"></select></div>
+            <div class="field"><label for="paymentMethod">Forma de pagamento</label><select id="paymentMethod" required style="width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#0b1a2b;color:var(--text)"><option value="pix">PIX</option><option value="cash">Dinheiro</option><option value="debit">Cartão de débito</option><option value="credit">Cartão de crédito</option><option value="bank_transfer">Transferência bancária</option><option value="other">Outro</option></select></div>
+            <div class="field"><label for="paymentAmount">Valor pago (R$)</label><input id="paymentAmount" type="number" min="0.01" step="0.01" required></div>
+            <div class="field"><label for="paymentInstallments">Parcelas</label><input id="paymentInstallments" type="number" min="1" step="1" value="1" required></div>
+            <div class="field"><label for="paymentDate">Data do pagamento</label><input id="paymentDate" type="date" required></div>
+            <div class="field full"><label for="paymentNotes">Observações</label><input id="paymentNotes" maxlength="500" placeholder="Ex.: parcela 1/3, comprovante..."></div>
+          </div><div class="form-actions"><button class="btn" id="savePayment" type="submit">Registrar pagamento</button></div></form>
+          <div id="paymentStatus" class="notice" aria-live="polite"></div><div id="paymentHistory" aria-live="polite"></div>
+        </section>
+        <section class="purchase-form" id="purchaseFormPanel" hidden>
+          <h3>Registrar compra realizada</h3>
+          <p class="muted" id="purchaseItemLabel">Informe os dados da compra do produto selecionado.</p>
+          <form id="purchaseForm">
+            <input type="hidden" id="purchaseItemId">
+            <div class="auth">
+              <div class="field"><label for="purchaseStore">Loja / fornecedor</label><input id="purchaseStore" maxlength="120" required placeholder="Ex.: Supermercado"></div>
+              <div class="field"><label for="purchaseDate">Data da compra</label><input id="purchaseDate" type="date" required></div>
+              <div class="field"><label for="purchaseQuantity">Quantidade comprada</label><input id="purchaseQuantity" type="number" min="0.001" step="0.001" required></div>
+              <div class="field"><label for="purchaseUnitPrice">Preço unitário pago (R$)</label><input id="purchaseUnitPrice" type="number" min="0" step="0.01" required></div>
+              <div class="field full"><label for="purchaseNotes">Observações (opcional)</label><input id="purchaseNotes" maxlength="500" placeholder="Ex.: promoção, marca substituída..."></div>
+            </div>
+            <div class="form-actions"><button class="btn" id="savePurchase" type="submit">Salvar compra</button><button class="btn secondary" id="cancelPurchase" type="button">Cancelar</button></div>
+          </form>
+          <div id="purchaseStatus" class="notice" aria-live="polite"></div>
+        </section>
+      </section>
+    </section>
+  </main>
+  <footer>Gestor de Orçamentos R4 · Edição multi-família em homologação · Não substitui a versão principal até a validação completa.</footer>
+</div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+  import * as XLSX from 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm';
+  import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+
+  const SUPABASE_URL = 'https://xvgwpphklyjegajxyehm.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wU2F9m2n99Bk1H94Cn7EPQ_ZGJlpsdQ';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  const $ = id => document.getElementById(id);
+  let currentUser = null;
+  let selectedList = null;
+  let currentFamily = null;
+  let userFamilies = [];
+  let changingFamily = false;
+
+  async function loadFamilies() {
+    if (!currentUser) return;
+    const { data: memberships, error: membershipError } = await supabase
+      .from('family_members')
+      .select('family_id,role')
+      .eq('user_id', currentUser.id);
+    if (membershipError) throw membershipError;
+    const ids = (memberships || []).map(row => row.family_id);
+    if (!ids.length) throw new Error('Sua conta ainda não possui uma família vinculada. Solicite a revisão da migração.');
+    const { data: families, error: familyError } = await supabase
+      .from('families').select('id,name').in('id', ids).order('name');
+    if (familyError) throw familyError;
+    userFamilies = (families || []).map(f => ({
+      ...f,
+      role: memberships.find(m => m.family_id === f.id)?.role || 'member'
+    }));
+    if (!userFamilies.length) throw new Error('Não foi possível localizar as famílias vinculadas à sua conta.');
+    if (!currentFamily || !userFamilies.some(f => f.id === currentFamily.id)) currentFamily = userFamilies[0];
+    const select = $('familySelect');
+    select.replaceChildren();
+    userFamilies.forEach(family => {
+      const option = document.createElement('option');
+      option.value = family.id;
+      option.textContent = family.name;
+      select.append(option);
+    });
+    select.value = currentFamily.id;
+    $('familySwitch').hidden = false;
+  }
+
+  function showAuth(message, kind = '') {
+    $('authStatus').textContent = message;
+    $('authStatus').className = 'notice ' + kind;
+  }
+  function showListStatus(message, kind = '') {
+    $('listStatus').textContent = message;
+    $('listStatus').className = 'status ' + kind;
+  }
+  function setBusy(busy) {
+    ['signIn','signUp','signOut','saveList'].forEach(id => { if ($(id)) $(id).disabled = busy; });
+  }
+  function renderLists(rows) {
+    const area = $('listArea');
+    area.replaceChildren();
+    if (!rows.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'Você ainda não tem listas cadastradas.';
+      area.append(empty);
+      return;
+    }
+    for (const row of rows) {
+      const entry = document.createElement('div');
+      entry.className = 'list-entry';
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'list-card' + (selectedList?.id === row.id ? ' selected' : '');
+      card.setAttribute('aria-label', 'Abrir lista ' + row.name);
+      const title = document.createElement('strong');
+      title.textContent = row.name;
+      const detail = document.createElement('small');
+      const date = row.reference_date ? new Date(row.reference_date + 'T12:00:00').toLocaleDateString('pt-BR') : 'Sem data';
+      detail.textContent = 'Referência: ' + date + (row.purchase_group_name ? ' · ' + row.purchase_group_name : '') + ' · ' + row.status + ' · Clique para abrir';
+      card.append(title, detail);
+      card.addEventListener('click', () => openList(row));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove-list';
+      remove.textContent = 'Remover lista';
+      remove.setAttribute('aria-label', 'Remover lista ' + row.name);
+      remove.addEventListener('click', event => {
+        event.stopPropagation();
+        void removePurchaseList(row, remove);
+      });
+      entry.append(card, remove);
+      area.append(entry);
+    }
+  }
+  async function openList(row) {
+    selectedList = row;
+    $('itemsPanel').hidden = false;
+    $('selectedListTitle').textContent = 'Produtos — ' + row.name;
+    renderLists(window.currentLists || []);
+    await loadItems();
+    $('itemsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function removePurchaseList(row, button) {
+    if (!currentUser || !row?.id) return;
+    const confirmed = confirm('Remover a lista "' + row.name + '" e todos os produtos vinculados a ela? Esta ação não poderá ser desfeita.');
+    if (!confirmed) return;
+    button.disabled = true;
+    button.textContent = 'Removendo...';
+    showListStatus('Removendo a lista e seus produtos...');
+    try {
+      const { error: itemsError } = await supabase.from('items').delete().eq('list_id', row.id);
+      if (itemsError) throw new Error('Não foi possível remover os produtos vinculados: ' + itemsError.message);
+      const { error: listError } = await supabase.from('purchase_lists').delete()
+        .eq('id', row.id)
+        .eq('user_id', currentUser.id);
+      if (listError) throw new Error('Os produtos foram removidos, mas não foi possível excluir a lista: ' + listError.message);
+      if (selectedList?.id === row.id) {
+        selectedList = null;
+        $('itemsPanel').hidden = true;
+        resetItemForm();
+      }
+      await loadLists();
+      showListStatus('Lista "' + row.name + '" removida com sucesso.', 'ok');
+    } catch (error) {
+      showListStatus(error.message || 'Não foi possível remover a lista.', 'error');
+      button.disabled = false;
+      button.textContent = 'Remover lista';
+    }
+  }
+
+  let pendingImport = null;
+  const normalizeHeader = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'_');
+  const pick = (row, names) => {
+    for (const name of names) {
+      const key = Object.keys(row).find(k => normalizeHeader(k) === name);
+      if (key !== undefined && row[key] !== '' && row[key] !== null && row[key] !== undefined) return row[key];
+    }
+    return '';
+  };
+  const parseQuantity = value => {
+    if (typeof value === 'number') return value;
+    const v = String(value ?? '').trim().replace(/\./g,'').replace(',','.');
+    return v ? Number(v) : NaN;
+  };
+  async function readPdf(file) {
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const lines = [];
+    for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      const grouped = new Map();
+      for (const item of content.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const y = Math.round(item.transform[5] / 2) * 2;
+        if (!grouped.has(y)) grouped.set(y, []);
+        grouped.get(y).push({ x:item.transform[4], text:item.str.trim() });
+      }
+      const pageLines = [...grouped.entries()]
+        .sort((a,b)=>b[0]-a[0])
+        .map(([,parts])=>parts.sort((a,b)=>a.x-b.x).map(p=>p.text).join(' ').replace(/\s+/g,' ').trim())
+        .filter(Boolean);
+      lines.push(...pageLines);
+    }
+    if (!lines.length) throw new Error('O PDF não possui texto selecionável. Para arquivos digitalizados como imagem, será necessário OCR.');
+    return lines;
+  }
+  function productsFromPdf(lines) {
+    const found = [];
+    let current = null;
+    let booksMode = false;
+    const heading = /^(lista de material|\d+º? ano|maternal|todo material|orienta[cç][aã]o aos pais|observa[cç][aã]o|diversos:?|leitura obrigat[oó]ria|material did[aá]tico|forma de pagamento|reuni[aã]o|o uso do uniforme)/i;
+    const addCurrent = () => {
+      if (current && current.description.trim()) found.push(current);
+      current = null;
+    };
+    const addBookTitles = value => {
+      // O PDF organiza trimestre e título em colunas; a extração pode juntar
+      // "2º trimestre" ao início do título. O trimestre é metadado, não produto.
+      const clean = value
+        .replace(/[1-3]\s*[º°o]?\s*trimestre/ig, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const withoutCredits = clean.split(/\s+(?:autor|autora|editora)\s*:/i)[0].trim();
+      const matches = [...withoutCredits.matchAll(/(?:^|\s)([12])\s*[-–]\s*(.+?)(?=(?:\s+[12]\s*[-–]\s)|$)/g)];
+      for (const match of matches) {
+        const title = match[2].trim().replace(/[.;,]+$/, '');
+        if (title) found.push({ quantity: 1, description: title });
+      }
+    };
+    const splitCompoundLine = value => {
+      // Só separa quando há um sinal explícito de dois produtos e o trecho
+      // seguinte começa com quantidade. Números internos da descrição ficam intactos.
+      return value.split(/\s*\+\s*(?=0*\d{1,3}\s+)/).map(part=>part.trim()).filter(Boolean);
+    };
+    for (const raw of lines) {
+      const line = raw.replace(/\s+/g,' ').trim();
+      if (!line) continue;
+
+      if (/livros\s+paradid[aá]ticos/i.test(line)) {
+        addCurrent();
+        booksMode = true;
+        addBookTitles(line);
+        continue;
+      }
+      if (booksMode) {
+        if (/^(orienta[cç][aã]o aos pais|exemplares limitados|material did[aá]tico|forma de pagamento|reuni[aã]o)/i.test(line)) {
+          booksMode = false;
+          addCurrent();
+          continue;
+        }
+        if (/^(autor|autora|editora)\s*:/i.test(line)) continue;
+        addBookTitles(line);
+        continue;
+      }
+
+      if (heading.test(line) || /^(os livros|livros de literatura|autor:|autora:|editora:|exemplares limitados|todo o material|conforme os materiais|as aulas|o uso do uniforme|forma de pagamento)/i.test(line)) {
+        addCurrent(); continue;
+      }
+      if (/^(portugu[eê]s|matem[aá]tica|ci[eê]ncias|geografia|hist[oó]ria|educa[cç][aã]o crist[aã]|ingl[eê]s|artes?|reda[cç][aã]o)$/i.test(line)) {
+        addCurrent(); continue;
+      }
+      if (/^atlas geogr[aá]fico escolar/i.test(line)) {
+        addCurrent(); current={quantity:1,description:line}; continue;
+      }
+      // Os nomes das disciplinas podem aparecer na mesma linha dos materiais
+      // por causa da extração das colunas do PDF; são rótulos, não descrição.
+      const itemLine = line.replace(/^(?:material|PORTUGUÊS|MATEMÁTICA|CIÊNCIAS|GEOGRAFIA|HISTÓRIA|EDUCAÇÃO CRISTÃ|INGLÊS|ARTES?|REDAÇÃO)\s+(?=0*\d{1,3}\s+)/i, '').replace(/\s+/g, ' ').trim();
+      const parts=splitCompoundLine(itemLine);
+      for(const part of parts) {
+        const match=part.match(/^0*(\d{1,3})\s+(.+)$/);
+        if(match) {
+          addCurrent();
+          current={quantity:Number(match[1]),description:match[2].trim().replace(/[.;]$/,'')};
+        } else if(current && !/^(autor|autora|editora):/i.test(part)) {
+          current.description += ' ' + part;
+        }
+      }
+    }
+    addCurrent();
+    // Salvaguarda para a linha da pasta catálogo do Maternal II:
+    // em alguns PDFs a extração por coordenadas omite essa linha ou a agrega
+    // à continuação da bolsa. Recupera o produto como registro independente.
+    const normalizeForMatch = value => String(value || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/\s+/g, ' ').trim();
+    const sourceText = normalizeForMatch(lines.join(' '));
+    const catalogPattern = /pasta\s+catalogo\s+a4\s+plastica\s+com\s+20\s+plasticos/;
+    if (catalogPattern.test(sourceText)) {
+      const catalogDescription = 'Pasta catálogo A4 plástica com 20 plásticos para a aula de Educação Cristã';
+      const catalogInFound = found.findIndex(p => catalogPattern.test(normalizeForMatch(p.description)));
+      if (catalogInFound >= 0) {
+        const existing = found[catalogInFound];
+        const extracted = String(existing.description || '');
+        const standalonePattern = /pasta\s+cat[aá]logo\s+a4\s+pl[aá]stica\s+com\s+20\s+pl[aá]sticos(?:\s+para\s+a\s+aula\s+de\s+educa[cç][aã]o\s+crist[aã])?/i;
+        const remainder = extracted.replace(standalonePattern, '').replace(/\s+/g, ' ').trim();
+        if (remainder.length >= 2) existing.description = remainder;
+        else found.splice(catalogInFound, 1);
+      }
+      found.push({ quantity: 1, description: catalogDescription });
+    }
+    return found.filter(p=>p.quantity>0 && p.description.length>=2).map(p=>{
+      const unitMatch=p.description.match(/^(pcts?\.?|pacotes?|caixas?|blocos?|folhas?)\s+(?:de\s+)?/i);
+      const unit=unitMatch ? unitMatch[1].replace(/\./g,'').toLowerCase() : 'unidade';
+      return {
+        data:{description:p.description,quantity:p.quantity,unit,brand:null,status:'pending'},
+        preview:[p.description,p.quantity,unit]
+      };
+    });
+  }
+    async function readImportFile(file) {
+    if (file.name.toLowerCase().endsWith('.pdf')) return productsFromPdf(await readPdf(file));
+    const workbook = XLSX.read(await file.arrayBuffer(), { type:'array' });
+    const first = workbook.SheetNames[0];
+    const source = XLSX.utils.sheet_to_json(workbook.Sheets[first], { defval:'', raw:false });
+    const rows=[];
+    for(const r of source) {
+      const rawDescription=String(pick(r,['produto','descricao','description','item','nome'])).trim();
+      if(!rawDescription) continue;
+      const quantity=parseQuantity(pick(r,['quantidade','quantity','qtd'])) || 1;
+      const unit=String(pick(r,['unidade','unit','un'])||'unidade').trim();
+      const brand=String(pick(r,['marca','brand'])||'').trim()||null;
+      // Em planilhas/CSV, separa itens explicitamente concatenados e conserva
+      // a quantidade original da linha para cada segmento.
+      const descriptions=rawDescription.split(/\\s+(?:\\+|;|\\|)\\s+/).map(x=>x.trim()).filter(Boolean);
+      for(const description of descriptions) rows.push({
+        data:{description,quantity,unit,brand,status:'pending'},
+        preview:[description,quantity,unit]
+      });
+    }
+    return rows.filter(x=>Number.isFinite(x.data.quantity)&&x.data.quantity>0);
+  }
+  function fileNameForList(name) { return String(name).replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,80) || 'Lista importada'; }
+  function showImportPreview(fileImports) {
+    pendingImport = { fileImports };
+    const preview=$('importPreview');
+    preview.replaceChildren();
+    const total = fileImports.reduce((sum,entry)=>sum+entry.rows.length,0);
+    const title=document.createElement('p');
+    title.className='muted';
+    title.textContent=fileImports.length+' lista(s) selecionada(s) · '+total+' produto(s) identificados. Confira cada lista antes de importar:';
+    preview.append(title);
+    fileImports.forEach((entry,fileIndex)=>{
+      const section=document.createElement('section');
+      section.style.cssText='border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;background:#0b1a2b';
+      const heading=document.createElement('h4');
+      heading.style.margin='0 0 8px';
+      heading.textContent=entry.listName+' · '+entry.rows.length+' produto(s)';
+      section.append(heading);
+      const wrap=document.createElement('div');wrap.className='preview-wrap preview-list';
+      entry.rows.forEach((row,index)=>{
+        const line=document.createElement('div');line.className='preview-row';
+        const description=document.createElement('input');description.type='text';description.value=row.data.description;description.setAttribute('aria-label','Descrição '+(index+1)+' da lista '+entry.listName);
+        const quantity=document.createElement('input');quantity.type='number';quantity.min='0.001';quantity.step='0.001';quantity.value=String(row.data.quantity);quantity.setAttribute('aria-label','Quantidade '+(index+1));
+        const unit=document.createElement('input');unit.type='text';unit.value=row.data.unit||'unidade';unit.setAttribute('aria-label','Unidade '+(index+1));
+        const remove=document.createElement('button');remove.type='button';remove.className='btn secondary';remove.textContent='Excluir item';
+        description.addEventListener('input',()=>row.data.description=description.value);
+        quantity.addEventListener('input',()=>row.data.quantity=Number(quantity.value));
+        unit.addEventListener('input',()=>row.data.unit=unit.value);
+        remove.addEventListener('click',()=>{entry.rows.splice(index,1);showImportPreview(fileImports);});
+        line.append(description,quantity,unit,remove);wrap.append(line);
+      });
+      section.append(wrap);
+      preview.append(section);
+    });
+    $('importPreview').hidden=false;
+    $('importActions').hidden=false;
+    $('confirmImport').disabled=total===0 || fileImports.some(entry=>entry.rows.length===0);
+    $('confirmImport').textContent='Criar '+fileImports.length+' lista(s) e importar produtos';
+    $('importStatus').textContent='Prévia pronta. As listas permanecerão separadas e serão vinculadas à mesma compra. Preços e valores não são importados.';
+    $('importStatus').className='notice status ok';
+  }
+  async function prepareImport(fileList) {
+    if (!currentUser || !fileList?.length) return;
+    const files=[...fileList];
+    $('importStatus').textContent='Lendo '+files.length+' arquivo(s) e identificando produtos...';
+    $('importPreview').hidden=true;$('importActions').hidden=true;pendingImport=null;
+    try {
+      const fileImports=[];
+      for (const file of files) {
+        const rows=await readImportFile(file);
+        if(!rows.length) throw new Error('Nenhum produto foi identificado em "'+file.name+'". Nenhuma lista foi criada.');
+        fileImports.push({fileName:file.name,listName:fileNameForList(file.name),rows});
+      }
+      showImportPreview(fileImports);
+    } catch(error) {
+      $('importStatus').textContent='Não foi possível interpretar os arquivos: '+(error.message||String(error));
+      $('importPreview').hidden=true;$('importActions').hidden=true;
+    }
+  }
+  async function commitImport() {
+    if(!pendingImport?.fileImports?.length || !currentUser) return;
+    const fileImports=pendingImport.fileImports;
+    if(fileImports.some(entry=>!entry.rows.length)) {
+      $('importStatus').textContent='Cada arquivo precisa ter pelo menos um produto. Revise a prévia antes de confirmar.';
+      $('importStatus').className='notice status error';
+      return;
+    }
+    const total=fileImports.reduce((sum,entry)=>sum+entry.rows.length,0);
+    $('confirmImport').disabled=true;
+    $('importStatus').textContent='Criando '+fileImports.length+' listas e gravando '+total+' produto(s)...';
+    const createdLists=[];
+    try {
+      const today = new Date();
+      const reference_date = [today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+      const purchaseGroupId = crypto.randomUUID();
+      const purchaseGroupName = 'Compra escolar 2027';
+      for (const entry of fileImports) {
+        const {data:list,error:listError}=await supabase.from('purchase_lists').insert({
+          user_id:currentUser.id,
+          family_id:currentFamily.id,
+          name:entry.listName,
+          reference_date,
+          status:'planning',
+          purchase_group_id:purchaseGroupId,
+          purchase_group_name:purchaseGroupName
+        }).select('id,name,reference_date,status,created_at,purchase_group_id,purchase_group_name').single();
+        if(listError) throw listError;
+        createdLists.push(list);
+        const rowsWithList=entry.rows.map(row=>({...row.data,list_id:list.id}));
+        for(let i=0;i<rowsWithList.length;i+=100) {
+          const {error}=await supabase.from('items').insert(rowsWithList.slice(i,i+100));
+          if(error) throw error;
+        }
+      }
+      $('importStatus').textContent='Compra conjunta criada! '+createdLists.length+' listas separadas e '+total+' produto(s) importados. Nenhum preço foi importado.';
+      $('importStatus').className='notice status ok';
+      pendingImport=null;$('importPreview').hidden=true;$('importActions').hidden=true;
+      $('productsFile').value='';
+      await loadLists();
+      if(createdLists.length===1) await openList(createdLists[0]);
+      else {
+        $('itemsPanel').hidden=true;
+        showListStatus('Compra conjunta criada com '+createdLists.length+' listas vinculadas: '+createdLists.map(list=>list.name).join(' e ')+'.','ok');
+      }
+    } catch(error) {
+      // Se alguma etapa falhar, remove as listas já criadas para evitar importação parcial.
+      if(createdLists.length) {
+        const ids=createdLists.map(list=>list.id);
+        await supabase.from('purchase_lists').delete().in('id',ids).eq('user_id',currentUser.id);
+      }
+      $('importStatus').textContent='Falha na importação conjunta: '+(error.message||String(error))+'. Nenhuma lista parcial foi mantida; confira o banco antes de tentar novamente.';
+      $('importStatus').className='notice status error';
+    } finally {
+      $('confirmImport').disabled=false;
+      $('confirmImport').textContent='Criar listas e importar produtos';
+    }
+  }
+  async function loadItems() {
+    if (!selectedList) return;
+    $('itemsStatus').textContent = 'Carregando produtos...';
+    const { data, error } = await supabase.from('items')
+      .select('id,description,brand,quantity,unit,status,selected_offer_id')
+      .eq('list_id', selectedList.id)
+      .order('created_at', { ascending: true });
+    if (error) {
+      $('itemsStatus').textContent = 'Não foi possível carregar os produtos: ' + error.message;
+      $('itemsStatus').className = 'status error';
+      return;
+    }
+    $('itemsStatus').textContent = data.length + ' produto(s) nesta lista.';
+    $('itemsStatus').className = 'status ok';
+    const area = $('itemArea');
+    area.replaceChildren();
+    if (!data.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'Ainda não há produtos nesta lista. Use o formulário acima para adicionar o primeiro.';
+      area.append(empty);
+      return;
+    }
+    for (const item of data) {
+      const card = document.createElement('article');
+      card.className = 'list-card';
+      const title = document.createElement('strong');
+      title.textContent = item.description;
+      const detail = document.createElement('small');
+      detail.textContent = item.quantity + ' ' + (item.unit || 'unidade') + (item.brand ? ' · ' + item.brand : '') + ' · ' + item.status;
+      const actions = document.createElement('div');
+      actions.className = 'form-actions';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'btn secondary';
+      edit.textContent = 'Editar';
+      edit.addEventListener('click', () => {
+        $('editingItemId').value = item.id;
+        $('itemDescription').value = item.description;
+        $('itemQuantity').value = item.quantity;
+        $('itemUnit').value = item.unit || 'unidade';
+        $('itemBrand').value = item.brand || '';
+        $('saveItem').textContent = 'Salvar alterações';
+        $('cancelItemEdit').hidden = false;
+        $('itemDescription').focus();
+        $('itemForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn secondary';
+      remove.textContent = 'Remover';
+      remove.addEventListener('click', async () => {
+        if (!confirm('Remover "' + item.description + '" desta lista?')) return;
+        remove.disabled = true;
+        const { error } = await supabase.from('items').delete().eq('id', item.id);
+        remove.disabled = false;
+        if (error) {
+          $('itemsStatus').textContent = 'Não foi possível remover o produto: ' + error.message;
+          $('itemsStatus').className = 'status error';
+          return;
+        }
+        if ($('editingItemId').value === item.id) resetItemForm();
+        await loadItems();
+      });
+      const quote = document.createElement("button");
+      quote.type = "button"; quote.className = "btn secondary"; quote.textContent = "Orçar / comparar";
+      quote.addEventListener("click", () => openOffers(item));
+      const pay = document.createElement("button");
+      pay.type = "button"; pay.className = "btn secondary"; pay.textContent = "Pagamentos";
+      pay.addEventListener("click", () => openPayments(item));
+      const buy = document.createElement("button");
+      buy.type = "button"; buy.className = "btn"; buy.textContent = "Registrar compra";
+      buy.addEventListener("click", () => {
+        $("purchaseItemId").value = item.id;
+        $("purchaseItemLabel").textContent = "Produto: " + item.description + " · Planejado: " + item.quantity + " " + (item.unit || "unidade");
+        $("purchaseQuantity").value = item.quantity;
+        $("purchaseDate").value = new Date().toISOString().slice(0,10);
+        $("purchaseFormPanel").hidden = false;
+        $("purchaseStore").focus();
+        $("purchaseFormPanel").scrollIntoView({behavior:"smooth",block:"center"});
+      });
+      actions.append(edit, remove, quote, buy, pay);
+      card.append(title, detail, actions);
+      area.append(card);
+    }
+  }
+  const paymentMethodLabels = {pix:"PIX",cash:"Dinheiro",debit:"Cartão de débito",credit:"Cartão de crédito",bank_transfer:"Transferência bancária",other:"Outro"};
+  async function openPayments(item) {
+    $("paymentPanel").hidden=false; $("paymentItemId").value=item.id;
+    $("paymentItemLabel").textContent=item.description+" · Pagamentos vinculados às compras realizadas";
+    $("paymentForm").reset(); $("paymentInstallments").value="1";
+    $("paymentDate").value=new Date().toISOString().slice(0,10);
+    await loadPayments(item.id);
+    $("paymentPanel").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  async function loadPayments(itemId) {
+    const pr=await supabase.from("purchases").select("id,store_name,purchased_quantity,unit_price_paid,purchased_at").eq("item_id",itemId).order("purchased_at",{ascending:false});
+    const sel=$("paymentPurchase"); sel.replaceChildren();
+    if(pr.error){$("paymentStatus").textContent="Falha ao carregar compras: "+pr.error.message;$("paymentStatus").className="notice status error";return;}
+    const purchases=pr.data||[];
+    if(!purchases.length){$("paymentStatus").textContent="Nenhuma compra registrada para este produto. Registre a compra antes do pagamento.";$("paymentStatus").className="notice status";$("savePayment").disabled=true;$("paymentHistory").replaceChildren();return;}
+    $("savePayment").disabled=false;
+    purchases.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.store_name+" · "+new Date(p.purchased_at+"T12:00:00").toLocaleDateString("pt-BR")+" · "+moneyBRL(Number(p.purchased_quantity)*Number(p.unit_price_paid));sel.append(o);});
+    const ids=purchases.map(p=>p.id);
+    const rr=await supabase.from("payments").select("id,purchase_id,method,amount,installments,paid_at,notes").in("purchase_id",ids).order("paid_at",{ascending:false});
+    if(rr.error){$("paymentStatus").textContent="Falha ao carregar pagamentos: "+rr.error.message;$("paymentStatus").className="notice status error";return;}
+    const payments=rr.data||[], purchaseMap=new Map(purchases.map(p=>[p.id,p]));
+    const paidMap=new Map();payments.forEach(p=>paidMap.set(p.purchase_id,(paidMap.get(p.purchase_id)||0)+Number(p.amount||0)));
+    const totalPurchase=purchases.reduce((n,p)=>n+Number(p.purchased_quantity||0)*Number(p.unit_price_paid||0),0);
+    const totalPaid=payments.reduce((n,p)=>n+Number(p.amount||0),0);
+    const area=$("paymentHistory");area.replaceChildren();
+    const summary=document.createElement("div");summary.className="status";
+    summary.textContent="Total das compras: "+moneyBRL(totalPurchase)+" · Pagamentos: "+moneyBRL(totalPaid)+" · Saldo calculado: "+moneyBRL(totalPurchase-totalPaid);area.append(summary);
+    if(!payments.length){const e=document.createElement("div");e.className="empty";e.textContent="Nenhum pagamento registrado.";area.append(e);}
+    payments.forEach(p=>{const row=document.createElement("div");row.className="offer-entry";const info=document.createElement("div");const title=document.createElement("strong");title.textContent=(paymentMethodLabels[p.method]||p.method)+" · "+moneyBRL(Number(p.amount)||0);const detail=document.createElement("small");const purchase=purchaseMap.get(p.purchase_id);detail.textContent=(purchase?.store_name||"Compra")+" · "+new Date(p.paid_at+"T12:00:00").toLocaleDateString("pt-BR")+" · "+(p.installments||1)+" parcela(s)"+(p.notes?" · "+p.notes:"");info.append(title,detail);const total=document.createElement("div");total.className="offer-price";total.textContent="Acumulado: "+moneyBRL(paidMap.get(p.purchase_id)||0);row.append(info,total);area.append(row);});
+    $("paymentStatus").textContent=payments.length+" pagamento(s) em "+purchases.length+" compra(s). O saldo é informativo e pode ser negativo em caso de lançamento excedente.";
+    $("paymentStatus").className="notice status ok";
+  }
+  async function openOffers(item) {
+    $('offerPanel').hidden = false;
+    $('offerItemId').value = item.id;
+    $('offerItemLabel').textContent = item.description + ' · Quantidade planejada: ' + item.quantity + ' ' + (item.unit || 'unidade');
+    $('offerForm').reset();
+    $('offerItemId').value = item.id;
+    $('offerShipping').value = '0';
+    $('offerStatus').textContent = 'Carregando ofertas cadastradas...';
+    await loadOffers(item);
+    $('offerPanel').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  async function loadOffers(item) {
+    const {data,error}=await supabase.from('offers')
+      .select('id,item_id,store_name,product_name,product_url,unit_price,shipping_cost,checked_at,notes')
+      .eq('item_id',item.id).order('unit_price',{ascending:true});
+    const area=$('offerArea'); area.replaceChildren();
+    if(error){$('offerStatus').textContent='Não foi possível carregar ofertas: '+error.message;$('offerStatus').className='notice status error';return;}
+    const offers=(data||[]).sort((a,b)=>((Number(a.unit_price)||0)*(Number(item.quantity)||0)+(Number(a.shipping_cost)||0))-((Number(b.unit_price)||0)*(Number(item.quantity)||0)+(Number(b.shipping_cost)||0)));
+    $('offerStatus').textContent=offers.length+' oferta(s) cadastrada(s), ordenadas pelo menor custo estimado. O total considera quantidade planejada × preço unitário + frete.';
+    $('offerStatus').className='notice';
+    if(!offers.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Nenhuma oferta cadastrada para este produto.';area.append(empty);return;}
+    for(const offer of offers){
+      const total=(Number(item.quantity)||0)*(Number(offer.unit_price)||0)+(Number(offer.shipping_cost)||0);
+      const entry=document.createElement('article');entry.className='offer-entry'+(item.selected_offer_id===offer.id?' offer-selected':'');
+      const info=document.createElement('div');
+      const name=document.createElement('strong');name.textContent=offer.store_name+(item.selected_offer_id===offer.id?' · Selecionada':'');
+      const detail=document.createElement('small');detail.textContent=(offer.product_name||item.description)+' · Unitário: '+moneyBRL(offer.unit_price)+' · Frete: '+moneyBRL(offer.shipping_cost||0);
+      info.append(name,detail);
+      if(offer.product_url){const a=document.createElement('a');a.href=offer.product_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir produto';a.className='muted';info.append(a);}
+      if(offer.notes){const note=document.createElement('small');note.textContent=offer.notes;info.append(note);}
+      const right=document.createElement('div');right.className='offer-price';right.textContent=moneyBRL(total)+' total estimado';
+      const choose=document.createElement('button');choose.type='button';choose.className='btn secondary';choose.textContent=item.selected_offer_id===offer.id?'Oferta selecionada':'Selecionar oferta';
+      choose.addEventListener('click',async()=>{
+        choose.disabled=true;
+        const {error:selectError}=await supabase.from('items').update({selected_offer_id:offer.id,status:'selected'}).eq('id',item.id);
+        choose.disabled=false;
+        if(selectError){$('offerStatus').textContent='Não foi possível selecionar a oferta: '+selectError.message;$('offerStatus').className='notice status error';return;}
+        item.selected_offer_id=offer.id;
+        $('offerStatus').textContent='Oferta de '+offer.store_name+' selecionada.';
+        $('offerStatus').className='notice status ok';
+        await loadItems();
+        await loadOffers(item);
+      });
+      right.append(choose);entry.append(info,right);area.append(entry);
+    }
+  }
+  const moneyBRL = value => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(value)||0);
+  let reportData = {purchases:[],payments:[],items:[]};
+  function csvCell(value) {
+    const raw=String(value??"");
+    return '"'+raw.replace(/"/g,'""')+'"';
+  }
+  function reportFilteredRows() {
+    const start=$("reportStart").value, end=$("reportEnd").value;
+    const purchases=reportData.purchases.filter(p=>(!start||p.purchased_at>=start)&&(!end||p.purchased_at<=end));
+    const payments=reportData.payments.filter(p=>(!start||p.paid_at>=start)&&(!end||p.paid_at<=end));
+    return {purchases,payments};
+  }
+  async function loadReports() {
+    if(!currentUser||!currentFamily)return;
+    $("reportsPanel").hidden=false;
+    $("reportStatus").textContent="Carregando movimentações da família...";
+    const lists=window.currentLists||[],listIds=lists.map(l=>l.id);
+    let items=[];
+    if(listIds.length){
+      const ir=await supabase.from("items").select("id,list_id,description,quantity").in("list_id",listIds);
+      if(ir.error){$("reportStatus").textContent="Erro ao consultar produtos: "+ir.error.message;return;}
+      items=ir.data||[];
+    }
+    const ids=items.map(i=>i.id);let purchases=[],payments=[];
+    if(ids.length){
+      const pr=await supabase.from("purchases").select("id,item_id,store_name,purchased_quantity,unit_price_paid,purchased_at,notes").in("item_id",ids).order("purchased_at",{ascending:false});
+      if(pr.error){$("reportStatus").textContent="Erro ao consultar compras: "+pr.error.message;return;}
+      purchases=pr.data||[];
+    }
+    const pids=purchases.map(p=>p.id);
+    if(pids.length){
+      const pay=await supabase.from("payments").select("id,purchase_id,method,amount,installments,paid_at,notes").in("purchase_id",pids).order("paid_at",{ascending:false});
+      if(pay.error){$("reportStatus").textContent="Erro ao consultar pagamentos: "+pay.error.message;return;}
+      payments=pay.data||[];
+    }
+    reportData={purchases,payments,items};
+    renderReports();
+  }
+  function renderReports() {
+    const {purchases,payments}=reportFilteredRows();
+    const itemMap=new Map(reportData.items.map(i=>[i.id,i]));
+    const purchaseMap=new Map(reportData.purchases.map(p=>[p.id,p]));
+    const purchaseTotal=purchases.reduce((n,p)=>n+(Number(p.purchased_quantity)||0)*(Number(p.unit_price_paid)||0),0);
+    const paidTotal=payments.reduce((n,p)=>n+(Number(p.amount)||0),0);
+    $("reportPurchaseTotal").textContent=moneyBRL(purchaseTotal);
+    $("reportPaidTotal").textContent=moneyBRL(paidTotal);
+    $("reportBalance").textContent=moneyBRL(purchaseTotal-paidTotal);
+    $("reportPurchaseCount").textContent=purchases.length+" registro(s)";
+    $("reportPaymentCount").textContent=payments.length+" registro(s)";
+    $("reportItemCount").textContent=String(new Set(purchases.map(p=>p.item_id)).size);
+    const rows=[];
+    purchases.forEach(p=>{const item=itemMap.get(p.item_id);rows.push({date:p.purchased_at,type:"Compra",description:item?.description||"Produto",store:p.store_name,method:"—",quantity:p.purchased_quantity,amount:(Number(p.purchased_quantity)||0)*(Number(p.unit_price_paid)||0),notes:p.notes||""});});
+    const methodLabels={pix:"PIX",cash:"Dinheiro",debit:"Débito",credit:"Crédito",bank_transfer:"Transferência",other:"Outro"};
+    payments.forEach(p=>{const purchase=purchaseMap.get(p.purchase_id),item=purchase?itemMap.get(purchase.item_id):null;rows.push({date:p.paid_at,type:"Pagamento",description:item?.description||"Produto",store:purchase?.store_name||"—",method:methodLabels[p.method]||p.method,quantity:p.installments||1,amount:Number(p.amount)||0,notes:p.notes||""});});
+    rows.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    const table=$("reportTable");table.replaceChildren();
+    if(!rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Nenhuma movimentação encontrada para o período selecionado.";table.append(empty);}
+    else{
+      const t=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
+      ["Data","Tipo","Produto","Loja","Forma","Qtd./parcelas","Valor","Observações"].forEach(label=>{const th=document.createElement("th");th.textContent=label;hr.append(th);});
+      thead.append(hr);const tbody=document.createElement("tbody");
+      rows.forEach(r=>{const tr=document.createElement("tr");[new Date(r.date+"T12:00:00").toLocaleDateString("pt-BR"),r.type,r.description,r.store,r.method,String(r.quantity),moneyBRL(r.amount),r.notes].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});tbody.append(tr);});
+      t.append(thead,tbody);table.append(t);
+    }
+    $("reportStatus").textContent=rows.length+" movimentação(ões) no período. Compras e pagamentos são apresentados separadamente para evitar confusão entre valor adquirido e valor quitado.";
+  }
+  function exportReportCsv() {
+    const {purchases,payments}=reportFilteredRows();
+    const itemMap=new Map(reportData.items.map(i=>[i.id,i]));
+    const purchaseMap=new Map(reportData.purchases.map(p=>[p.id,p]));
+    const methodLabels={pix:"PIX",cash:"Dinheiro",debit:"Débito",credit:"Crédito",bank_transfer:"Transferência",other:"Outro"};
+    const rows=[["Data","Tipo","Produto","Loja","Forma de pagamento","Quantidade/parcelas","Valor (R$)","Observações"]];
+    purchases.forEach(p=>rows.push([p.purchased_at,"Compra",itemMap.get(p.item_id)?.description||"Produto",p.store_name,"",p.purchased_quantity,(Number(p.purchased_quantity)||0)*(Number(p.unit_price_paid)||0),p.notes||""]));
+    payments.forEach(p=>{const pur=purchaseMap.get(p.purchase_id);rows.push([p.paid_at,"Pagamento",itemMap.get(pur?.item_id)?.description||"Produto",pur?.store_name||"",methodLabels[p.method]||p.method,p.installments||1,p.amount,p.notes||""]);});
+    const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(";")).join("\r\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="relatorio-gestor-r4-"+new Date().toISOString().slice(0,10)+".csv";
+    document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+  }
+  async function loadDashboard(listRows) {
+    if (!currentUser || !currentFamily) return;
+    $('dashboard').hidden = false;
+    $('dashFamilyLabel').textContent = 'Família: ' + currentFamily.name;
+    $('dashUpdated').textContent = 'Atualizando indicadores...';
+    const lists = listRows || [];
+    const listIds = lists.map(row => row.id);
+    let items = [];
+    if (listIds.length) {
+      const result = await supabase.from('items').select('id,list_id,description,quantity').in('list_id', listIds);
+      if (result.error) { $('dashUpdated').textContent = 'Falha ao consultar produtos'; $('dashInsight').textContent = result.error.message; return; }
+      items = result.data || [];
+    }
+    let purchases = [];
+    const itemIds = items.map(item => item.id);
+    if (itemIds.length) {
+      const result = await supabase.from('purchases').select('id,item_id,purchased_quantity,unit_price_paid,purchased_at').in('item_id', itemIds);
+      if (result.error) { $('dashUpdated').textContent = 'Falha ao consultar compras'; $('dashInsight').textContent = result.error.message; return; }
+      purchases = result.data || [];
+    }
+    const purchaseIds = purchases.map(p=>p.id);
+    let payments = [];
+    if (purchaseIds.length) {
+      const result = await supabase.from('payments').select('id,purchase_id,method,amount,paid_at,installments').in('purchase_id',purchaseIds);
+      if (result.error) {
+        $('dashUpdated').textContent = 'Falha ao consultar pagamentos';
+        $('dashInsight').textContent = 'As compras foram carregadas, mas o painel financeiro não pôde consultar os pagamentos: '+result.error.message;
+        return;
+      }
+      payments = result.data || [];
+    }
+    const spend = purchases.reduce((sum,p) => sum + (Number(p.purchased_quantity)||0) * (Number(p.unit_price_paid)||0), 0);
+    const paid = payments.reduce((sum,p)=>sum+(Number(p.amount)||0),0);
+    const balance = spend-paid;
+    $('kpiLists').textContent = String(lists.length); $('kpiItems').textContent = String(items.length);
+    $('kpiPurchases').textContent = String(purchases.length); $('kpiSpend').textContent = moneyBRL(spend);
+    $('kpiPaid').textContent=moneyBRL(paid);
+    $('kpiBalance').textContent=moneyBRL(balance);
+    $('kpiBalance').style.color=balance>0.009?'#f3c879':balance< -0.009?'#f49aa5':'var(--mint)';
+    $('financialNote').textContent=balance>0.009?'Saldo estimado ainda não coberto por pagamentos registrados.':balance< -0.009?'Os pagamentos registrados superam o valor das compras em '+moneyBRL(Math.abs(balance))+'. Confira os lançamentos.':'Os pagamentos registrados correspondem ao valor total das compras.';
+    const methodLabels={pix:'PIX',cash:'Dinheiro',debit:'Débito',credit:'Crédito',bank_transfer:'Transferência',other:'Outro'};
+    const methods=new Map();
+    payments.forEach(p=>{const key=p.method||'other';methods.set(key,(methods.get(key)||0)+(Number(p.amount)||0));});
+    const methodArea=$('paymentMethodChart');methodArea.replaceChildren();
+    if(!payments.length){const empty=document.createElement('div');empty.className='dash-empty';empty.textContent='Ainda não há pagamentos registrados para esta família.';methodArea.append(empty);}
+    else {
+      const sorted=[...methods.entries()].sort((a,b)=>b[1]-a[1]);
+      sorted.forEach(([method,value])=>{
+        const row=document.createElement('div');row.style.margin='10px 0';
+        const head=document.createElement('div');head.style.display='flex';head.style.justifyContent='space-between';head.style.gap='10px';
+        const label=document.createElement('small');label.textContent=methodLabels[method]||method;
+        const amount=document.createElement('small');amount.textContent=moneyBRL(value);
+        head.append(label,amount);
+        const track=document.createElement('div');track.style.cssText='height:8px;background:#263b50;border-radius:99px;overflow:hidden;margin-top:6px';
+        const fill=document.createElement('div');fill.style.cssText='height:100%;background:linear-gradient(90deg,var(--mint),#438ec9);border-radius:99px';
+        fill.style.width=(paid?Math.min(100,value/paid*100):0)+'%';track.append(fill);row.append(head,track);methodArea.append(row);
+      });
+    }
+    const months = []; const now = new Date();
+    for (let offset=5; offset>=0; offset--) { const d=new Date(now.getFullYear(),now.getMonth()-offset,1); months.push({key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),label:d.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''),value:0}); }
+    for (const p of purchases) { const key=String(p.purchased_at||'').slice(0,7); const m=months.find(x=>x.key===key); if(m) m.value+=(Number(p.purchased_quantity)||0)*(Number(p.unit_price_paid)||0); }
+    const max = Math.max(...months.map(m=>m.value),0); const chart=$('dashChart'); chart.replaceChildren();
+    if (!purchases.length) { const empty=document.createElement('div'); empty.className='dash-empty'; empty.textContent='Ainda não há compras registradas para esta família.'; chart.append(empty); }
+    else months.forEach(m=>{ const col=document.createElement('div'); col.className='dash-bar-col'; const bar=document.createElement('div'); bar.className='dash-bar'; bar.style.height=(max?Math.max(4,m.value/max*100):4)+'%'; bar.title=moneyBRL(m.value); const label=document.createElement('small'); label.textContent=m.label; col.append(bar,label); chart.append(col); });
+    $('dashInsight').textContent = purchases.length ? 'Foram identificados '+purchases.length+' registro(s) de compra, totalizando '+moneyBRL(spend)+'. Foram registrados '+payments.length+' pagamento(s), somando '+moneyBRL(paid)+'.' : 'Esta família ainda não possui compras registradas. Cadastre uma compra para começar a acompanhar os gastos.';
+    $('dashUpdated').textContent = 'Atualizado em '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  }
+  async function loadConsolidated(listRows) {
+    const panel = $('consolidatedPanel');
+    if (!currentUser || !currentFamily) { panel.hidden = true; return; }
+    panel.hidden = false;
+    const grouped = new Map();
+    (listRows || []).filter(row => row.purchase_group_id).forEach(row => {
+      if (!grouped.has(row.purchase_group_id)) grouped.set(row.purchase_group_id, {
+        id: row.purchase_group_id,
+        name: row.purchase_group_name || 'Compra agrupada',
+        lists: []
+      });
+      grouped.get(row.purchase_group_id).lists.push(row);
+    });
+    const area = $('consolidatedArea');
+    area.replaceChildren();
+    if (!grouped.size) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'Ainda não há compras consolidadas. Ao importar múltiplos arquivos juntos, as listas serão agrupadas automaticamente.';
+      area.append(empty);
+      $('consolidatedUpdated').textContent = 'Nenhum grupo cadastrado';
+      return;
+    }
+    for (const group of grouped.values()) {
+      const listIds = group.lists.map(list => list.id);
+      const {data: items, error: itemError} = await supabase.from('items')
+        .select('id,list_id,description,quantity,status').in('list_id', listIds);
+      if (itemError) {
+        const err = document.createElement('div'); err.className='status error';
+        err.textContent = 'Falha ao carregar itens de "' + group.name + '": ' + itemError.message;
+        area.append(err); continue;
+      }
+      const itemRows = items || [];
+      const itemIds = itemRows.map(item => item.id);
+      let purchases = [];
+      if (itemIds.length) {
+        const result = await supabase.from('purchases')
+          .select('id,item_id,purchased_quantity,unit_price_paid').in('item_id', itemIds);
+        if (result.error) {
+          const err = document.createElement('div'); err.className='status error';
+          err.textContent = 'Falha ao carregar compras de "' + group.name + '": ' + result.error.message;
+          area.append(err); continue;
+        }
+        purchases = result.data || [];
+      }
+      const boughtByItem = new Map();
+      purchases.forEach(p => boughtByItem.set(p.item_id, (boughtByItem.get(p.item_id)||0) + (Number(p.purchased_quantity)||0)));
+      const totalItems = itemRows.length;
+      const completedItems = itemRows.filter(item=>(boughtByItem.get(item.id)||0)>=(Number(item.quantity)||0)).length;
+      const percent = totalItems ? completedItems/totalItems*100 : 0;
+      const spent = purchases.reduce((sum,p)=>sum+(Number(p.purchased_quantity)||0)*(Number(p.unit_price_paid)||0),0);
+      const card = document.createElement('article'); card.className='group-card';
+      const head = document.createElement('div'); head.className='group-title';
+      const titleWrap = document.createElement('div');
+      const title = document.createElement('strong'); title.textContent=group.name;
+      const meta = document.createElement('div'); meta.className='group-meta';
+      meta.textContent=group.lists.length+' lista(s) · '+itemRows.length+' produto(s) · '+completedItems+' de '+totalItems+' produto(s) totalmente adquiridos';
+      titleWrap.append(title,meta);
+      const total = document.createElement('div'); total.className='group-total'; total.textContent=moneyBRL(spent);
+      head.append(titleWrap,total);
+      const progress = document.createElement('div'); progress.className='group-progress';
+      const fill = document.createElement('span'); fill.style.width=percent+'%'; progress.append(fill);
+      const pct = document.createElement('div'); pct.className='group-meta'; pct.textContent=percent.toFixed(1).replace('.',',')+'% do quantitativo planejado adquirido';
+      card.append(head,progress,pct);
+      for (const list of group.lists) {
+        const listItems = itemRows.filter(item=>item.list_id===list.id);
+        const listCompleted = listItems.filter(item=>(boughtByItem.get(item.id)||0)>=(Number(item.quantity)||0)).length;
+        const row = document.createElement('div'); row.className='group-list';
+        const open = document.createElement('button'); open.type='button';
+        const name = document.createElement('strong'); name.textContent=list.name;
+        const detail = document.createElement('small');
+        detail.textContent=listItems.length+' produto(s) · '+listCompleted+' totalmente adquirido(s)';
+        open.append(name,detail); open.addEventListener('click',()=>openList(list));
+        const count = document.createElement('span'); count.className='group-meta';
+        count.textContent=listItems.length ? Math.round(listCompleted/listItems.length*100)+'%' : 'Sem itens';
+        row.append(open,count); card.append(row);
+      }
+      area.append(card);
+    }
+    $('consolidatedUpdated').textContent='Atualizado em '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  }
+  async function loadLists() {
+    if (!currentUser) return;
+    showListStatus('Carregando suas listas...');
+    const { data, error } = await supabase.from('purchase_lists')
+      .select('id,name,reference_date,status,created_at,purchase_group_id,purchase_group_name')
+      .eq('family_id', currentFamily.id)
+      .order('created_at', { ascending: false });
+    if (error) {
+      showListStatus('Não foi possível carregar as listas: ' + error.message, 'error');
+      return;
+    }
+    window.currentLists = data || [];
+    renderLists(window.currentLists);
+    showListStatus((data || []).length + ' lista(s) carregada(s) do banco de dados.', 'ok');
+    await loadDashboard(window.currentLists);
+    await loadReports();
+    await loadConsolidated(window.currentLists);
+  }
+  async function applySession(session) {
+    currentUser = session?.user || null;
+    $('openForm').disabled = !currentUser;
+    $('signIn').hidden = !!currentUser;
+    $('signUp').hidden = !!currentUser;
+    $('signOut').hidden = !currentUser;
+    $('email').disabled = !!currentUser;
+    $('password').disabled = !!currentUser;
+    if (currentUser) {
+      showAuth('Conectado como ' + currentUser.email + '.', 'ok');
+      try {
+        await loadFamilies();
+        await loadLists();
+      } catch (error) {
+        $('familySwitch').hidden = true;
+        showListStatus('A estrutura multi-família ainda não está pronta ou houve falha ao carregar: ' + (error.message || error), 'error');
+      }
+    } else {
+      currentFamily = null;
+      userFamilies = [];
+      $('familySwitch').hidden = true;
+      showAuth('Entre com seu e-mail e senha ou crie uma conta para salvar suas listas.');
+      $('listArea').replaceChildren();
+      $('dashboard').hidden = true;
+      $('reportsPanel').hidden = true;
+      $('consolidatedPanel').hidden = true;
+      $('offerPanel').hidden = true;
+      $('purchaseFormPanel').hidden = true;
+      $('paymentPanel').hidden = true;
+      showListStatus('Entre na sua conta para carregar suas listas.');
+    }
+  }
+
+  $("applyReportFilter").addEventListener("click",()=>{
+    const start=$("reportStart").value,end=$("reportEnd").value;
+    if(start&&end&&start>end){$("reportStatus").textContent="A data inicial não pode ser posterior à data final.";$("reportStatus").className="notice status error";return;}
+    $("reportStatus").className="notice";renderReports();
+  });
+  $("clearReportFilter").addEventListener("click",()=>{$("reportStart").value="";$("reportEnd").value="";$("reportStatus").className="notice";renderReports();});
+  $("exportReportCsv").addEventListener("click",exportReportCsv);
+  $("printReport").addEventListener("click",()=>{
+    document.body.classList.add("print-report");
+    window.print();
+    setTimeout(()=>document.body.classList.remove("print-report"),500);
+  });
+  $('familySelect').addEventListener('change', async event => {
+    const nextFamily = userFamilies.find(f => f.id === event.target.value);
+    if (!nextFamily || nextFamily.id === currentFamily?.id || changingFamily) return;
+    changingFamily = true;
+    currentFamily = nextFamily;
+    selectedList = null;
+    $('itemsPanel').hidden = true;
+    await loadLists();
+    showListStatus('Agora você está visualizando a família ' + currentFamily.name + '.', 'ok');
+    changingFamily = false;
+  });
+
+  $('createFamily').addEventListener('click', async () => {
+    const name = prompt('Qual será o nome da nova família?');
+    if (!name?.trim()) return;
+    const button = $('createFamily');
+    button.disabled = true;
+    const { data, error } = await supabase.from('families')
+      .insert({ name: name.trim(), created_by: currentUser.id })
+      .select('id,name').single();
+    button.disabled = false;
+    if (error) {
+      showListStatus('Não foi possível criar a família: ' + error.message, 'error');
+      return;
+    }
+    await loadFamilies();
+    currentFamily = userFamilies.find(f => f.id === data.id) || currentFamily;
+    $('familySelect').value = currentFamily.id;
+    await loadLists();
+    showListStatus('Família "' + currentFamily.name + '" criada. Você é o responsável por ela.', 'ok');
+  });
+
+  $('signUp').addEventListener('click', async () => {
+    const email = $('email').value.trim();
+    const password = $('password').value;
+    if (!email || password.length < 6) return showAuth('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.', 'error');
+    setBusy(true);
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: 'https://botelho-r4.github.io/gestor-orcamentos-r4/'
+      }
+    });
+    setBusy(false);
+    if (error) return showAuth('Erro ao criar conta: ' + error.message, 'error');
+    if (data.session) await applySession(data.session);
+    else showAuth('Cadastro iniciado! Confira seu e-mail para confirmar a conta e depois entre no aplicativo.', 'ok');
+  });
+  $('signIn').addEventListener('click', async () => {
+    const email = $('email').value.trim();
+    const password = $('password').value;
+    if (!email || !password) return showAuth('Informe seu e-mail e sua senha.', 'error');
+    setBusy(true);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    setBusy(false);
+    if (error) return showAuth('Não foi possível entrar: ' + error.message, 'error');
+    await applySession(data.session);
+  });
+  $('signOut').addEventListener('click', async () => {
+    setBusy(true);
+    const { error } = await supabase.auth.signOut();
+    setBusy(false);
+    if (error) return showAuth('Erro ao sair: ' + error.message, 'error');
+    await applySession(null);
+  });
+  $('backToLists').addEventListener('click', () => {
+    $('itemsPanel').hidden = true;
+    selectedList = null;
+    renderLists(window.currentLists || []);
+    $('listPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  function resetItemForm() {
+    $('itemForm').reset();
+    $('editingItemId').value = '';
+    $('itemQuantity').value = '1';
+    $('itemUnit').value = 'unidade';
+    $('saveItem').textContent = 'Adicionar produto';
+    $('cancelItemEdit').hidden = true;
+  }
+  $('cancelItemEdit').addEventListener('click', resetItemForm);
+  $('productsFile').addEventListener('change',e=>prepareImport(e.target.files));
+  $('confirmImport').addEventListener('click',commitImport);
+  $('cancelImport').addEventListener('click',()=>{pendingImport=null;$('importPreview').hidden=true;$('importActions').hidden=true;$('productsFile').value='';$('confirmImport').textContent='Criar listas e importar produtos';$('importStatus').textContent='Importação cancelada. Nenhum dado foi gravado.';});
+
+  $('closeOffers').addEventListener('click',()=>{$('offerPanel').hidden=true;});
+  $('offerForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const itemId=$('offerItemId').value;
+    const store_name=$('offerStore').value.trim();
+    const product_name=$('offerProduct').value.trim()||null;
+    const unit_price=Number($('offerPrice').value);
+    const shippingRaw=$('offerShipping').value;
+    const shipping_cost=shippingRaw===''?0:Number(shippingRaw);
+    const product_url=$('offerUrl').value.trim()||null;
+    const notes=$('offerNotes').value.trim()||null;
+    if(!itemId||!store_name||!Number.isFinite(unit_price)||unit_price<0||!Number.isFinite(shipping_cost)||shipping_cost<0){
+      $('offerStatus').textContent='Confira loja, preço unitário e frete.';$('offerStatus').className='notice status error';return;
+    }
+    if(product_url&&!/^https?:\/\//i.test(product_url)){
+      $('offerStatus').textContent='O link deve começar com http:// ou https://.';$('offerStatus').className='notice status error';return;
+    }
+    $('saveOffer').disabled=true;
+    const {error}=await supabase.from('offers').insert({item_id:itemId,store_name,product_name,unit_price,shipping_cost,product_url,notes});
+    $('saveOffer').disabled=false;
+    if(error){$('offerStatus').textContent='Não foi possível salvar a oferta: '+error.message;$('offerStatus').className='notice status error';return;}
+    const {data:item}=await supabase.from('items').select('id,description,quantity,unit,selected_offer_id').eq('id',itemId).single();
+    $('offerForm').reset();$('offerShipping').value='0';
+    if(item) await loadOffers(item);
+  });
+  $("closePayments").addEventListener("click",()=>$("paymentPanel").hidden=true);
+  $("paymentForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const purchase_id=$("paymentPurchase").value,method=$("paymentMethod").value,amount=Number($("paymentAmount").value),installments=Number($("paymentInstallments").value),paid_at=$("paymentDate").value,notes=$("paymentNotes").value.trim()||null;
+    if(!purchase_id||!method||!Number.isFinite(amount)||amount<=0||!Number.isInteger(installments)||installments<1||!paid_at){$("paymentStatus").textContent="Confira compra, forma, valor, parcelas e data.";$("paymentStatus").className="notice status error";return;}
+    $("savePayment").disabled=true;
+    const {error}=await supabase.from("payments").insert({purchase_id,method,amount,installments,paid_at,notes});
+    $("savePayment").disabled=false;
+    if(error){$("paymentStatus").textContent="Não foi possível registrar: "+error.message;$("paymentStatus").className="notice status error";return;}
+    $("paymentAmount").value="";$("paymentNotes").value="";
+    await loadPayments($("paymentItemId").value);
+  });
+  $('cancelPurchase').addEventListener('click', () => { $('purchaseForm').reset(); $('purchaseFormPanel').hidden = true; $('purchaseItemId').value = ''; });
+  $('purchaseForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!currentUser || !currentFamily || !$('purchaseItemId').value) return;
+    const itemId = $('purchaseItemId').value;
+    const store_name = $('purchaseStore').value.trim();
+    const purchased_quantity = Number($('purchaseQuantity').value);
+    const unit_price_paid = Number($('purchaseUnitPrice').value);
+    const purchased_at = $('purchaseDate').value;
+    const notes = $('purchaseNotes').value.trim() || null;
+    if (!store_name || !purchased_at || !Number.isFinite(purchased_quantity) || purchased_quantity <= 0 || !Number.isFinite(unit_price_paid) || unit_price_paid < 0) {
+      $('purchaseStatus').textContent = 'Confira loja, data, quantidade e preço unitário.';
+      $('purchaseStatus').className = 'notice status error';
+      return;
+    }
+    $('savePurchase').disabled = true;
+    const { error } = await supabase.from('purchases').insert({item_id:itemId,store_name,purchased_quantity,unit_price_paid,purchased_at,notes});
+    if (error) {
+      $('purchaseStatus').textContent = 'Não foi possível registrar a compra: ' + error.message;
+      $('purchaseStatus').className = 'notice status error';
+      $('savePurchase').disabled = false;
+      return;
+    }
+    const itemResult = await supabase.from('items').select('quantity').eq('id',itemId).single();
+    let statusError = itemResult.error;
+    let fullyPurchased = false;
+    if (!statusError) {
+      const history = await supabase.from('purchases').select('purchased_quantity').eq('item_id',itemId);
+      if (history.error) statusError = history.error;
+      else {
+        const bought = (history.data||[]).reduce((sum,row)=>sum+(Number(row.purchased_quantity)||0),0);
+        fullyPurchased = bought >= Number(itemResult.data.quantity);
+        if (fullyPurchased) {
+          const update = await supabase.from('items').update({status:'purchased'}).eq('id',itemId);
+          if (update.error) statusError = update.error;
+        }
+      }
+    }
+    $('purchaseStatus').textContent = statusError
+      ? 'Compra registrada, mas não foi possível recalcular o status do produto: ' + statusError.message
+      : 'Compra registrada. Total: ' + moneyBRL(purchased_quantity * unit_price_paid) + (fullyPurchased ? ' · Produto totalmente adquirido.' : ' · Compra parcial registrada; falta completar a quantidade planejada.');
+    $('purchaseStatus').className = statusError ? 'notice status error' : 'notice status ok';
+    $('savePurchase').disabled = false;
+    $('purchaseForm').reset();
+    $('purchaseFormPanel').hidden = true;
+    $('purchaseItemId').value = '';
+    await loadItems();
+    await loadLists();
+  });
+  $('itemForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!currentUser || !selectedList) return;
+    const description = $('itemDescription').value.trim();
+    const quantity = Number($('itemQuantity').value);
+    const unit = $('itemUnit').value.trim() || 'unidade';
+    const brand = $('itemBrand').value.trim() || null;
+    if (!description || !Number.isFinite(quantity) || quantity <= 0) {
+      $('itemsStatus').textContent = 'Informe um produto e uma quantidade maior que zero.';
+      $('itemsStatus').className = 'status error';
+      return;
+    }
+    $('saveItem').disabled = true;
+    const itemId = $('editingItemId').value;
+    const result = itemId
+      ? await supabase.from('items').update({ description, quantity, unit, brand }).eq('id', itemId)
+      : await supabase.from('items').insert({ list_id: selectedList.id, description, quantity, unit, brand, status: 'pending' });
+    $('saveItem').disabled = false;
+    if (result.error) {
+      $('itemsStatus').textContent = 'Não foi possível salvar o produto: ' + result.error.message;
+      $('itemsStatus').className = 'status error';
+      return;
+    }
+    resetItemForm();
+    await loadItems();
+  });
+  $('openForm').addEventListener('click', () => { $('listForm').hidden = false; $('listName').focus(); });
+  $('cancelForm').addEventListener('click', () => { $('listForm').hidden = true; $('listForm').reset(); });
+  $('listForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!currentUser) return showListStatus('Entre na sua conta antes de salvar uma lista.', 'error');
+    const name = $('listName').value.trim();
+    const reference_date = $('listDate').value;
+    if (!name || !reference_date) return;
+    setBusy(true);
+    const { error } = await supabase.from('purchase_lists').insert({
+      user_id: currentUser.id, family_id: currentFamily.id, name, reference_date, status: 'planning'
+    });
+    setBusy(false);
+    if (error) {
+      showListStatus('Não foi possível salvar a lista: ' + error.message, 'error');
+      return;
+    }
+    $('listForm').reset();
+    $('listForm').hidden = true;
+    await loadLists();
+  });
+
+  const { data: { session } } = await supabase.auth.getSession();
+  await applySession(session);
+  supabase.auth.onAuthStateChange((_event, session) => { void applySession(session); });
+</script>
+</body>
+</html>
