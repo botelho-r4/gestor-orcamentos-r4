@@ -1035,6 +1035,7 @@
       const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete('invite');history.replaceState({},'',cleanUrl);
       $('inviteStatus').textContent='Convite aceito! Você agora participa desta família.';
       $('inviteStatus').className='notice status ok';
+      showAuth('Convite aceito! Você agora participa da família.','ok');
       return data;
     }catch(error){
       $('inviteStatus').textContent='Não foi possível aceitar o convite: '+(error.message||error);
@@ -1074,6 +1075,8 @@
     const panel=$('familyAdminPanel');
     if(!currentUser||!currentFamily||!canManageFamily()){panel.hidden=true;return;}
     panel.hidden=false;
+    const adminOption=$('inviteRole').querySelector('option[value="admin"]');
+    if(adminOption)adminOption.hidden=currentFamily.role!=='owner';
     $('membersStatus').textContent='Consultando participantes...';
     $('auditStatus').textContent='Consultando histórico...';
     const [membersResult,profilesResult,auditResult]=await Promise.all([
@@ -1178,8 +1181,12 @@
     if (currentUser) {
       showAuth('Conectado como ' + currentUser.email + '.', 'ok');
       try {
-        await acceptInviteFromUrl();
+        const acceptedFamilyId=await acceptInviteFromUrl();
         await loadFamilies();
+        if(acceptedFamilyId){
+          currentFamily=userFamilies.find(f=>f.id===acceptedFamilyId)||currentFamily;
+          $('familySelect').value=currentFamily.id;
+        }
         await loadLists();
       } catch (error) {
         $('familySwitch').hidden = true;
