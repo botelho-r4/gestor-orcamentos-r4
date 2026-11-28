@@ -43,6 +43,21 @@ begin
   end if;
 
   if tg_op = 'INSERT' then
+    -- Aceite controlado de convite: somente a RPC valida token, e-mail, prazo e uso único.
+    -- O identificador de convite é definido localmente pela RPC na mesma transação.
+    if current_setting('app.family_invitation_id', true) is not null
+       and exists (
+         select 1 from public.family_invitations fi
+         where fi.id::text = current_setting('app.family_invitation_id', true)
+           and fi.family_id = new.family_id
+           and fi.role = new.role
+           and fi.email = lower(trim(coalesce(auth.jwt() ->> 'email', '')))
+           and fi.accepted_at is null
+           and fi.expires_at > now()
+       ) then
+      return new;
+    end if;
+
     -- Bootstrap: o trigger de criação da família insere seu criador como primeiro owner.
     if new.role = 'owner'
        and new.user_id = v_actor
