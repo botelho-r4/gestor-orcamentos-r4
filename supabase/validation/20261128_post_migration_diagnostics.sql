@@ -8,7 +8,7 @@ select
   to_regclass('public.families') as families_table,
   to_regclass('public.family_members') as family_members_table,
   to_regclass('public.platform_admins') as platform_admins_table,
-  to_regclass('public.audit_events') as audit_events_table;
+  to_regclass('public.audit_events') as audit_events_table,\n  to_regclass('public.family_invitations') as family_invitations_table;
 
 select
   table_name,
@@ -62,7 +62,7 @@ join pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public'
   and c.relname in (
     'families','family_members','platform_admins',
-    'purchase_lists','items','offers','purchases','payments','audit_events'
+    'purchase_lists','items','offers','purchases','payments','audit_events','family_invitations'
   )
 order by c.relname;
 
@@ -107,3 +107,36 @@ from public.families f
 left join public.family_members fm on fm.family_id = f.id
 group by f.id, f.name, fm.role
 order by f.name, fm.role;
+
+-- 10) Convites: verificar RLS, índices e RPC de aceite.
+select
+  c.relname as table_name,
+  c.relrowsecurity as rls_enabled,
+  c.relforcerowsecurity as rls_forced
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public'
+  and c.relname = 'family_invitations';
+
+select schemaname, tablename, policyname, cmd, qual, with_check
+from pg_policies
+where schemaname = 'public'
+  and tablename = 'family_invitations'
+order by policyname;
+
+select
+  p.proname as function_name,
+  pg_get_function_identity_arguments(p.oid) as arguments,
+  p.prosecdef as security_definer
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in ('accept_family_invitation','guard_family_membership_changes')
+order by p.proname;
+
+-- 11) Convites: conferir pendências, aceitos e expirados sem exibir hashes.
+select
+  count(*) filter (where accepted_at is null and expires_at > now()) as pending,
+  count(*) filter (where accepted_at is not null) as accepted,
+  count(*) filter (where accepted_at is null and expires_at <= now()) as expired
+from public.family_invitations;
