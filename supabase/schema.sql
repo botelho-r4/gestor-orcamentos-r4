@@ -16,8 +16,14 @@ create table if not exists public.purchase_lists (
   reference_date date,
   status text not null default 'planning' check (status in ('planning','quoting','in_progress','completed','archived')),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  purchase_group_id uuid,
+  purchase_group_name text
 );
+
+create index if not exists idx_purchase_lists_group
+  on public.purchase_lists(user_id, purchase_group_id)
+  where purchase_group_id is not null;
 
 create table if not exists public.items (
   id uuid primary key default gen_random_uuid(),
