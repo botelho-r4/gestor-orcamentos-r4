@@ -60,6 +60,31 @@ create trigger trg_family_creator_owner
   after insert on public.families
   for each row execute function public.add_family_creator_as_owner();
 
+-- Novas contas também recebem uma família inicial automaticamente.
+create or replace function public.create_default_family_for_new_user()
+returns trigger
+language plpgsql security definer
+set search_path = public, auth
+as $
+declare
+  family_label text;
+begin
+  family_label := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    'Minha família'
+  );
+  insert into public.families(name, created_by)
+  values ('Família ' || family_label, new.id);
+  return new;
+end;
+$;
+
+drop trigger if exists trg_auth_user_default_family on auth.users;
+create trigger trg_auth_user_default_family
+  after insert on auth.users
+  for each row execute function public.create_default_family_for_new_user();
+
 -- Funções SECURITY DEFINER evitam recursão entre as políticas de RLS.
 create or replace function public.is_platform_admin()
 returns boolean
