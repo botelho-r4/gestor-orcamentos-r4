@@ -110,6 +110,8 @@ begin
     return v_invitation.family_id;
   end if;
 
+  perform set_config('app.family_invitation_id', v_invitation.id::text, true);
+
   insert into public.family_members(family_id, user_id, role)
   values (v_invitation.family_id, v_user_id, v_invitation.role);
 
