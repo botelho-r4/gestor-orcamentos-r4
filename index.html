@@ -305,18 +305,18 @@
     // em alguns PDFs a extração por coordenadas omite essa linha ou a agrega
     // à continuação da bolsa. Recupera o produto como registro independente.
     const normalizeForMatch = value => String(value || '')
-      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-      .toLowerCase().replace(/\\s+/g, ' ').trim();
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/\s+/g, ' ').trim();
     const sourceText = normalizeForMatch(lines.join(' '));
-    const catalogPattern = /pasta\\s+catalogo\\s+a4\\s+plastica\\s+com\\s+20\\s+plasticos/;
+    const catalogPattern = /pasta\s+catalogo\s+a4\s+plastica\s+com\s+20\s+plasticos/;
     if (catalogPattern.test(sourceText)) {
       const catalogDescription = 'Pasta catálogo A4 plástica com 20 plásticos para a aula de Educação Cristã';
       const catalogInFound = found.findIndex(p => catalogPattern.test(normalizeForMatch(p.description)));
       if (catalogInFound >= 0) {
         const existing = found[catalogInFound];
         const extracted = String(existing.description || '');
-        const standalonePattern = /pasta\\s+cat[aá]logo\\s+a4\\s+pl[aá]stica\\s+com\\s+20\\s+pl[aá]sticos(?:\\s+para\\s+a\\s+aula\\s+de\\s+educa[cç][aã]o\\s+crist[aã])?/i;
-        const remainder = extracted.replace(standalonePattern, '').replace(/\\s+/g, ' ').trim();
+        const standalonePattern = /pasta\s+cat[aá]logo\s+a4\s+pl[aá]stica\s+com\s+20\s+pl[aá]sticos(?:\s+para\s+a\s+aula\s+de\s+educa[cç][aã]o\s+crist[aã])?/i;
+        const remainder = extracted.replace(standalonePattern, '').replace(/\s+/g, ' ').trim();
         if (remainder.length >= 2) existing.description = remainder;
         else found.splice(catalogInFound, 1);
       }
