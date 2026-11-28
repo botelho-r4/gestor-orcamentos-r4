@@ -48,6 +48,12 @@ declare
   v_entity_id uuid;
   v_action text := tg_op;
 begin
+  -- Exclusões em cascata são representadas pelo evento do registro-pai.
+  -- Evita falha quando o registro-pai já foi removido pela própria cascata.
+  if tg_op = 'DELETE' and pg_trigger_depth() > 1 then
+    return old;
+  end if;
+
   if tg_op = 'DELETE' then
     v_data := to_jsonb(old);
     v_old := v_data;
