@@ -33,7 +33,6 @@ create policy "family admins read audit events"
 -- Não permitir que clientes fabriquem, alterem ou apaguem eventos de auditoria.
 revoke all on public.audit_events from anon, authenticated;
 grant select on public.audit_events to authenticated;
-grant usage, select on sequence public.audit_events_id_seq to authenticated;
 
 create or replace function public.capture_family_audit_event()
 returns trigger
@@ -73,11 +72,10 @@ begin
     where i.id = (v_data ->> 'item_id')::uuid;
   elsif tg_table_name = 'payments' then
     select pl.family_id into v_family_id
-    from public.payments p
-    join public.purchases pu on pu.id = p.purchase_id
+    from public.purchases pu
     join public.items i on i.id = pu.item_id
     join public.purchase_lists pl on pl.id = i.list_id
-    where p.id = v_entity_id;
+    where pu.id = (v_data ->> 'purchase_id')::uuid;
   else
     raise exception 'Tabela não habilitada para auditoria: %', tg_table_name;
   end if;
